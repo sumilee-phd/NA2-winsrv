@@ -1,4 +1,4 @@
-/* 화면 조작 시험(브라우저에서 실행): 16개 과제를 화면 조작만으로 풀고 채점한다.
+/* 화면 조작 시험(브라우저에서 실행): 모든 과제를 화면 조작만으로 풀고 채점한다.
  * 마우스 누르기·두 번 누르기·오른쪽 단추 메뉴, 입력 칸에 글자 넣기(input 이벤트)만 쓰고 모델 함수는 부르지 않는다.
  * 쓰는 법(로컬 서버에서 연 index.html의 개발자 도구 콘솔 또는 자동화 도구):
  *   eval(await (await fetch('test/ui_driver.js', {cache: 'reload'})).text());
@@ -310,6 +310,14 @@
       await act('기능 보기로 돌아가기'); await feat('smtp');
       await set('전자 메일 주소', 'webmaster@campus.test'); await set('SMTP 서버', 'smtp.campus.test'); await act('적용');
     },
+    'web-5': async () => {
+      await iisSites(); await sel('NEWS-WEB'); await feat('log');
+      await set('형식', 'IIS'); await act('적용');
+      await act('기능 보기로 돌아가기'); await feat('errors');
+      await dbl(lvRow('403')); await radio('이 사이트에서 URL 실행'); await set('이 사이트에서 실행할 URL', '/errors/denied.aspx'); await press('확인');
+      await act('기능 보기로 돌아가기'); await feat('ipr');
+      await act('거부 항목 추가...'); await radio('IPv4 주소 범위'); await set('IPv4 주소 범위', '172.30.9.0'); await set('마스크 또는 접두사', '25'); await press('확인');
+    },
     'ftp-1': () => addFtp({ name: 'CAMPUS-FTP', path: 'C:\\inetpub\\ftproot\\campus', ip: '172.16.10.10', port: 21, anon: true, basic: true, who: 'all', read: true }),
     'ftp-2': async () => {
       await addFtp({ name: 'DATA-FTP', path: 'C:\\ftp\\data', ip: '지정하지 않은 모든 IP', port: 2100, basic: true, who: 'roles', whoValue: 'Users', read: true, write: true });
@@ -350,11 +358,21 @@
       await press('추가'); await set('선택할 개체 이름', 'student01; student02'); await press('확인');
       await press('만들기'); await press('닫기');
     },
+    'user-6': async () => {
+      await newUser({ name: 'kiosk01', pw: 'Kio#2026f' });
+      await userProps('kiosk01'); await tab('개인용 가상 데스크톱'); await set('컴퓨터 이름', 'vd-lobby.campus.test');
+      await tab('세션'); await set('활성 세션 제한', '10분'); await set('유휴 세션 제한', '10분'); await radio('세션 끝내기');
+      await tab('소속 그룹'); await addGroupByName('IIS_IUSRS');
+      const ur = [...top().querySelectorAll('.lv tbody tr')].find(x => x.cells[0] && x.cells[0].textContent.trim() === 'Users');
+      if (!ur) fail('소속 그룹 목록에 Users 없음');
+      await click(ur); await press('제거'); await press('확인');
+    },
     'svc-1': () => svcSet('iphlpsvc', '사용 안 함', '중지'),
     'svc-2': () => svcSet('vmicheartbeat', '자동', '시작'),
     'svc-3': () => svcSet('WpnService', '사용 안 함', '중지'),
     'svc-4': () => svcSet('pla', '자동', '시작'),
     'svc-5': () => svcSet('RemoteAccess', '자동', '시작', true),
+    'svc-6': () => svcSet('w3logsvc', '자동', '시작', true),
   };
 
   async function run(id) {

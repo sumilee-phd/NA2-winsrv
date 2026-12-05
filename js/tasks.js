@@ -167,6 +167,7 @@
     var lab = { to: 'SMTP 전자 메일 주소', server: 'SMTP 서버', port: 'SMTP 포트' }[key];
     return siteC(name, lab, String(value), function (s) { return String(s.smtp[key]) || NONE; });
   }
+  function siteLog(name, format) { return siteC(name, '로그 파일 형식', format, function (s) { return s.log ? s.log.format : MISSING; }); }
   // FTP
   function ftpSsl(name, v) { var t = { none: '없음', allow: '허용', require: '필요' }; return siteC(name, 'SSL', t[v], function (s) { return t[s.ssl]; }); }
   function ftpAuth(name, kind, on) { return siteC(name, kind === 'anon' ? 'FTP 익명 인증' : 'FTP 기본 인증', on ? '사용' : '사용 안 함', function (s) { return s.auth[kind] ? '사용' : '사용 안 함'; }); }
@@ -218,6 +219,14 @@
     var t = { allow: '액세스 허용', deny: '액세스 거부', nps: 'NPS 네트워크 정책을 통해 액세스 제어' };
     return userC(name, '네트워크 액세스 권한', t[access], function (u) { return t[u.dial.access]; });
   }
+  function userPvd(name, value) { return userC(name, '개인용 가상 데스크톱 컴퓨터 이름', value, function (u) { return u.pvd || NONE; }); }
+  function userNotGroup(name, groupName) {
+    return C('사용자 ' + name + ' · 소속 그룹', groupName + ' 미포함', function (st) {
+      var u = M.findUser(st, name); if (!u) return '(사용자 없음)';
+      return M.groupsOf(st, u.name).indexOf(groupName) < 0 ? groupName + ' 미포함' : groupName + ' 포함';
+    });
+  }
+  function userOnLimit(name, end) { var t = { end: '세션 끝내기', disconnect: '세션과의 연결 끊기' }; return userC(name, '세션 제한에 도달하거나 연결이 끊어지면', t[end ? 'end' : 'disconnect'], function (u) { return t[u.session.onLimit]; }); }
   function groupMember(group, user) {
     return C('그룹 ' + group + ' · 구성원', user + ' 포함', function (st) {
       var g = M.findGroup(st, group); if (!g) return '(그룹 없음)';
@@ -604,6 +613,16 @@
       checks: [siteError('HELP-WEB', 404, 'file', 'C:\\inetpub\\help\\notfound.htm'), siteSmtp('HELP-WEB', 'to', 'webmaster@campus.test'), siteSmtp('HELP-WEB', 'server', 'smtp.campus.test'), siteSmtp('HELP-WEB', 'port', 25)],
       solve: function (st) { var id = M.findSite(st, 'HELP-WEB').id; M.errorSet(st, id, 404, { mode: 'file', path: 'C:\\inetpub\\help\\notfound.htm' }); return M.smtpSet(st, id, { to: 'webmaster@campus.test', server: 'smtp.campus.test', port: 25 }); },
     },
+    {
+      id: 'web-5', type: 'web', title: '로그 파일 형식 · 403 URL 실행 · 거부 항목',
+      q: '웹 사이트 NEWS-WEB의 로그 파일 형식을 IIS로 바꾸십시오. 403 오류가 나면 이 사이트의 URL /errors/denied.aspx를 실행하고, 172.30.9.0/25에서 오는 요청은 거부합니다.',
+      given: [['대상 사이트', 'NEWS-WEB (이미 있음)'], ['로그 파일 형식', 'IIS'], ['오류 페이지 403', 'URL 실행 /errors/denied.aspx'], ['거부 항목', '172.30.9.0/25 (255.255.255.128)']],
+      setup: function (st) { M.addWebSite(st, { name: 'NEWS-WEB', path: 'C:\\inetpub\\news', ip: '*', port: 8082, host: '' }); },
+      steps: [OPEN_IIS + ' NEWS-WEB을 선택합니다.', '「로깅」에서 형식 목록을 IIS로 바꾸고 오른쪽 「적용」을 누릅니다. 적용하지 않고 다른 곳을 누르면 저장 여부를 묻습니다.',
+        '「오류 페이지」에서 403을 두 번 눌러 「이 사이트에서 URL 실행」을 고르고 URL을 입력합니다.', '「IP 주소 및 도메인 제한」에서 「거부 항목 추가」로 주소 범위와 마스크(/25 = 255.255.255.128)를 넣습니다.'],
+      checks: [siteLog('NEWS-WEB', 'IIS'), siteError('NEWS-WEB', 403, 'url', '/errors/denied.aspx'), siteIpRule('NEWS-WEB', 'deny', '172.30.9.0', '255.255.255.128')],
+      solve: function (st) { var id = M.findSite(st, 'NEWS-WEB').id; M.logSet(st, id, { format: 'IIS', dir: '%SystemDrive%\\inetpub\\logs\\LogFiles', period: '매일' }); M.errorSet(st, id, 403, { mode: 'url', path: '/errors/denied.aspx' }); return M.ipRuleAdd(st, id, { mode: 'deny', ip: '172.30.9.0', range: true, mask: '255.255.255.128' }); },
+    },
 
     /* ===================== 6. FTP ===================== */
     {
@@ -710,6 +729,22 @@
       checks: [groupExists('LabStaff'), groupDesc('LabStaff', '실습실 관리 담당'), groupMember('LabStaff', 'student01'), groupMember('LabStaff', 'student02')],
       solve: function (st) { return M.createGroup(st, { name: 'LabStaff', desc: '실습실 관리 담당', members: ['student01', 'student02'] }); },
     },
+    {
+      id: 'user-6', type: 'user', title: '개인용 가상 데스크톱 · 세션 끝내기 · 그룹 하나만',
+      q: '로컬 사용자 kiosk01을 만들고 개인용 가상 데스크톱 컴퓨터 이름을 vd-lobby.campus.test로 지정하십시오. 세션 제한에 도달하거나 연결이 끊어지면 세션을 끝내고, 활성·유휴 세션 제한은 10분입니다. 소속 그룹은 IIS_IUSRS 하나만 둡니다.',
+      given: [['사용자 이름', 'kiosk01'], ['암호', 'Kio#2026f'], ['다음 로그온할 때 암호 변경', '해제'], ['개인용 가상 데스크톱 컴퓨터 이름', 'vd-lobby.campus.test'], ['세션 제한에 도달하거나 연결이 끊어지면', '세션 끝내기'], ['활성·유휴 세션 제한', '10분'], ['소속 그룹', 'IIS_IUSRS만']],
+      steps: [OPEN_USERS + ' 「사용자」에서 「새 사용자」로 kiosk01을 만듭니다.', '만든 사용자를 두 번 눌러 「개인용 가상 데스크톱」 탭에 컴퓨터 이름을 넣습니다.',
+        '「세션」 탭에서 두 목록을 10분으로 고르고 「세션 끝내기」를 선택합니다.',
+        '「소속 그룹」 탭에서 IIS_IUSRS를 추가하고, 새 사용자에게 자동으로 들어간 Users는 「제거」합니다. 「확인」을 누릅니다.'],
+      checks: [userExists('kiosk01'), userPvd('kiosk01', 'vd-lobby.campus.test'), userOnLimit('kiosk01', true), userSession('kiosk01', 'active', '10분'), userSession('kiosk01', 'idle', '10분'),
+        userGroup('kiosk01', 'IIS_IUSRS'), userNotGroup('kiosk01', 'Users')],
+      solve: function (st) {
+        M.createUser(st, { name: 'kiosk01', pw: 'Kio#2026f', mustChange: false });
+        M.setUserPvd(st, 'kiosk01', 'vd-lobby.campus.test');
+        var s = M.clone(M.findUser(st, 'kiosk01').session); s.active = '10분'; s.idle = '10분'; s.onLimit = 'end'; M.setUserSession(st, 'kiosk01', s);
+        M.addUserToGroups(st, 'kiosk01', ['IIS_IUSRS']); M.removeUserFromGroup(st, 'kiosk01', 'Users'); return { ok: true };
+      },
+    },
 
     /* ===================== 8. 서비스 ===================== */
     {
@@ -753,6 +788,15 @@
         '시작 유형을 「자동」으로 바꾸고 「적용」을 누른 뒤 「시작」을 누르고 「확인」을 누릅니다.'],
       checks: [svcStart('RemoteAccess', '자동'), svcStatus('RemoteAccess', '시작됨')],
       solve: function (st) { M.svcSetStart(st, 'RemoteAccess', '자동'); return M.svcStart(st, 'RemoteAccess'); },
+    },
+    {
+      id: 'svc-6', type: 'svc', title: 'IIS 로그 기록 서비스 켜기',
+      q: '웹 서버(IIS)에서 구성한 W3C 사용자 지정 로그를 기록하는 서비스가 재부팅 후에도 자동으로 실행되고, 지금 실행 중이 되도록 설정하십시오.',
+      given: [['서비스 설명', 'IIS의 W3C 사용자 지정 로깅 처리'], ['시작 유형', '자동'], ['서비스 상태', '시작']],
+      steps: [OPEN_SVC, '설명의 핵심어는 「W3C」 「로깅」입니다. 이 서비스는 W3C Logging Service입니다. 이름이 비슷한 World Wide Web Publishing Service(W3SVC)와 구별합니다.',
+        '시작 유형을 「자동」으로 바꾸고 「적용」을 누른 뒤 「시작」을 누르고 「확인」을 누릅니다.'],
+      checks: [svcStart('w3logsvc', '자동'), svcStatus('w3logsvc', '시작됨')],
+      solve: function (st) { M.svcSetStart(st, 'w3logsvc', '자동'); return M.svcStart(st, 'w3logsvc'); },
     },
   ];
 

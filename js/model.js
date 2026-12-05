@@ -87,7 +87,9 @@
     if (!st.users) st.users = defaultUsers();
     if (!st.svc) st.svc = {};
     if (!st.secopt) { st.secopt = {}; CAT.SECOPTS.forEach(function (o) { st.secopt[o.key] = o.def; }); }
-    st.v = 2;
+    st.iis.sites.forEach(function (x) { if (x.kind === 'web' && !x.log) x.log = logBase(); });
+    st.users.users.forEach(function (u) { if (u.pvd == null) u.pvd = ''; });
+    st.v = 3;
     return st;
   }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -432,7 +434,18 @@
       ipRules: [], ipDefault: 'allow',
       errors: [401, 403, 404, 405, 406, 412, 500, 501, 502].map(function (c) { return { code: c, mode: 'file', path: '%SystemDrive%\\inetpub\\custerr\\<LANGUAGE-TAG>\\' + c + '.htm' }; }),
       smtp: { to: '', server: '', localhost: false, port: 25, auth: 'none', pickup: false, pickupDir: '' },
+      log: logBase(),
     };
+  }
+  function logBase() { return { format: 'W3C', dir: '%SystemDrive%\\inetpub\\logs\\LogFiles', period: '매일' }; }
+  var LOG_FORMATS = ['IIS', 'NCSA', 'W3C', '사용자 지정'], LOG_PERIODS = ['매시간', '매일', '매주', '매월'];
+  function logSet(st, id, p) {
+    if (LOG_FORMATS.indexOf(p.format) < 0) return { ok: false, error: '로그 파일 형식은 목록에서 고릅니다.' };
+    var dir = String(p.dir || '').trim();
+    if (!dir) return { ok: false, error: '로그 파일 디렉터리를 입력합니다.' };
+    if (LOG_PERIODS.indexOf(p.period) < 0) return { ok: false, error: '새 로그 파일을 만드는 주기를 고릅니다.' };
+    siteById(st, id).log = { format: p.format, dir: dir, period: p.period };
+    return { ok: true };
   }
   function ftpSite(id, p) {
     return {
@@ -685,7 +698,7 @@
     var u = { name: name, full: '', desc: '', pw: '', mustChange: true, cantChange: false, neverExpire: false, disabled: false, builtin: false,
       session: { disc: '안 함', active: '안 함', idle: '안 함', onLimit: 'disconnect', reconnect: 'any' },
       remote: { enabled: true, permission: true, level: 'interact' },
-      dial: { access: 'nps', callerId: false, callback: 'none' } };
+      dial: { access: 'nps', callerId: false, callback: 'none' }, pvd: '' };
     for (var k in o) u[k] = o[k];
     return u;
   }
@@ -758,6 +771,13 @@
   }
   function setUserRemote(st, name, p) { findUser(st, name).remote = { enabled: !!p.enabled, permission: !!p.permission, level: p.level === 'view' ? 'view' : 'interact' }; return { ok: true }; }
   function setUserDial(st, name, p) { findUser(st, name).dial = { access: ['allow', 'deny', 'nps'].indexOf(p.access) >= 0 ? p.access : 'nps', callerId: !!p.callerId, callback: ['none', 'caller', 'always'].indexOf(p.callback) >= 0 ? p.callback : 'none' }; return { ok: true }; }
+  /* 개인용 가상 데스크톱: 이 사용자에게 할당할 가상 컴퓨터 이름(비우면 할당 안 함) */
+  function setUserPvd(st, name, v) {
+    var n = String(v || '').trim();
+    if (n && !/^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(n)) return { ok: false, error: '컴퓨터 이름에는 영문자, 숫자, 하이픈(-), 점(.)만 쓸 수 있습니다.' };
+    findUser(st, name).pvd = n;
+    return { ok: true };
+  }
   function addUserToGroups(st, name, groups) {
     var u = findUser(st, name);
     for (var i = 0; i < groups.length; i++) if (!findGroup(st, groups[i])) return { ok: false, error: '그룹 ' + groups[i] + '을(를) 찾을 수 없습니다.' };
@@ -887,11 +907,11 @@
     findSite: findSite, siteById: siteById, checkSiteName: checkSiteName, checkPath: checkPath, checkBinding: checkBinding, normBindIp: normBindIp,
     addWebSite: addWebSite, setBindings: setBindings, siteStart: siteStart, siteStop: siteStop, siteRemove: siteRemove, setAdv: setAdv,
     docAdd: docAdd, docRemove: docRemove, docMove: docMove, setAuth: setAuth, ipRuleAdd: ipRuleAdd, ipRuleRemove: ipRuleRemove, ipDefaultSet: ipDefaultSet,
-    errorSet: errorSet, errorRemove: errorRemove, smtpSet: smtpSet, setWebDirBrowse: setWebDirBrowse,
+    errorSet: errorSet, errorRemove: errorRemove, smtpSet: smtpSet, setWebDirBrowse: setWebDirBrowse, LOG_FORMATS: LOG_FORMATS, LOG_PERIODS: LOG_PERIODS, logSet: logSet,
     checkFtpPage: checkFtpPage, addFtpSite: addFtpSite, ftpSetDirBrowse: ftpSetDirBrowse, ftpSetFirewall: ftpSetFirewall, ftpSetMsg: ftpSetMsg,
     ftpAuthzAdd: ftpAuthzAdd, ftpAuthzRemove: ftpAuthzRemove, WHO_TEXT: WHO_TEXT, authzText: authzText, permText: permText,
     findUser: findUser, findGroup: findGroup, groupsOf: groupsOf, createUser: createUser, setUserGeneral: setUserGeneral, setUserSession: setUserSession,
-    setUserRemote: setUserRemote, setUserDial: setUserDial, addUserToGroups: addUserToGroups, removeUserFromGroup: removeUserFromGroup,
+    setUserRemote: setUserRemote, setUserDial: setUserDial, setUserPvd: setUserPvd, addUserToGroups: addUserToGroups, removeUserFromGroup: removeUserFromGroup,
     setPassword: setPassword, deleteUser: deleteUser, renameUser: renameUser, createGroup: createGroup, setGroup: setGroup, resolveNames: resolveNames,
     START_TYPES: START_TYPES, SVC_ON: SVC_ON, SVC_OFF: SVC_OFF, SVC_PAUSE: SVC_PAUSE, svcGet: svcGet, svcList: svcList,
     svcSetStart: svcSetStart, svcStart: svcStart, svcStop: svcStop, svcPause: svcPause, svcResume: svcResume,

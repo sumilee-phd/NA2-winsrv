@@ -1,5 +1,5 @@
 /* IIS(인터넷 정보 서비스) 관리자: 연결 트리 | 기능 보기·기능 페이지 | 작업 창
- * 웹 사이트 추가 · 바인딩 · 고급 설정 · 기본 문서 · 디렉터리 검색 · 오류 페이지 · 인증 · IP 주소 및 도메인 제한 · SMTP 전자 메일
+ * 웹 사이트 추가 · 바인딩 · 고급 설정 · 기본 문서 · 디렉터리 검색 · 오류 페이지 · 인증 · IP 주소 및 도메인 제한 · SMTP 전자 메일 · 로깅(로그 파일 형식)
  * FTP 사이트 추가 마법사 · 고급 설정 · FTP 디렉터리 검색 · FTP 방화벽 지원 · FTP 메시지 · FTP 인증 · FTP 권한 부여 규칙
  * 입력형 기능 페이지(FTP 디렉터리 검색·방화벽 지원·메시지, SMTP 전자 메일)는 「적용」을 누르거나, 다른 항목으로 옮길 때 뜨는
  * 「변경 내용을 저장하시겠습니까?」에서 「예」를 눌러야 저장된다. 창을 그냥 닫으면 저장되지 않는다.
@@ -13,7 +13,7 @@
   const WEB_FEATS = [
     { key: 'docs', label: '기본 문서' }, { key: 'dirb', label: '디렉터리 검색' }, { key: 'errors', label: '오류 페이지' },
     { key: 'auth', label: '인증' }, { key: 'ipr', label: 'IP 주소 및 도메인 제한' }, { key: 'smtp', label: 'SMTP 전자 메일' },
-    { key: 'x1', label: 'HTTP 응답 헤더', out: true }, { key: 'x2', label: 'MIME 형식', out: true }, { key: 'x3', label: '로깅', out: true },
+    { key: 'x1', label: 'HTTP 응답 헤더', out: true }, { key: 'x2', label: 'MIME 형식', out: true }, { key: 'log', label: '로깅' },
     { key: 'x4', label: '압축', out: true }, { key: 'x5', label: '처리기 매핑', out: true }, { key: 'x6', label: 'SSL 설정', out: true }, { key: 'x7', label: '요청 필터링', out: true },
   ];
   const FTP_FEATS = [
@@ -22,7 +22,7 @@
     { key: 'y1', label: 'FTP IP 주소 및 도메인 제한', out: true }, { key: 'y2', label: 'FTP SSL 설정', out: true }, { key: 'y3', label: 'FTP 로깅', out: true },
     { key: 'y4', label: 'FTP 사용자 격리', out: true }, { key: 'y5', label: 'FTP 요청 필터링', out: true }, { key: 'y6', label: 'FTP 현재 세션', out: true },
   ];
-  const FORM_FEATS = { fdir: 1, fmsg: 1, ffw: 1, smtp: 1 };
+  const FORM_FEATS = { fdir: 1, fmsg: 1, ffw: 1, smtp: 1, log: 1 };
   const featLabel = k => (WEB_FEATS.concat(FTP_FEATS).find(f => f.key === k) || {}).label;
 
   function create(ctx) {
@@ -270,6 +270,20 @@
             group('메시지 동작', check('기본 배너 표시 안 함', d.noBanner, c => { d.noBanner = c; }), check('사용자 변수 지원', d.allowVars, c => { d.allowVars = c; }), check('로컬 요청에 대한 자세한 메시지 표시', d.detailed, c => { d.detailed = c; })),
             group('메시지 텍스트', ta('banner', '배너'), ta('welcome', '시작'), ta('exit', '끝내기'), ta('maxConn', '최대 연결 수')));
         }, d => M.ftpSetMsg(ctx.st(), id, d));
+        return;
+      }
+      if (k === 'log') {
+        formPage(s, k, s.log, d => {
+          const fmt = select(M.LOG_FORMATS, d.format, { label: '형식' });
+          fmt.addEventListener('change', () => { d.format = fmt.value; });
+          const dir = textIn({ value: d.dir, label: '디렉터리', width: 24, onInput: v => { d.dir = v; } });
+          return h('div', { class: 'formpage' },
+            h('p', {}, '요청 정보를 로그 파일에 기록하는 방법을 설정합니다.'),
+            group('로그 파일', h('div', { class: 'frow' }, h('label', { class: 'flab' }, '형식:'), fmt), h('p', { class: 'note' }, 'W3C는 기록할 필드를 고를 수 있습니다. IIS·NCSA는 필드가 정해진 형식입니다.'),
+              h('label', { class: 'flab' }, '디렉터리:'), dir),
+            group('로그 파일 롤오버', h('p', {}, '새 로그 파일을 만드는 방법을 선택합니다.'), radio('lgr', '일정', true, null),
+              h('div', { class: 'indent' }, ...M.LOG_PERIODS.map(x => radio('lgp', x, d.period === x, () => { d.period = x; })))));
+        }, d => M.logSet(ctx.st(), id, d));
         return;
       }
       if (k === 'smtp') {

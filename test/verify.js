@@ -217,7 +217,7 @@ ok(!M.svcPause(st, 'iphlpsvc').ok && M.svcPause(st, 'LanmanServer').ok, '일시 
 // 앞 버전 상태 올리기
 const old = JSON.parse(JSON.stringify(M.create())); delete old.iis; delete old.users; delete old.svc; delete old.secopt;
 M.upgrade(old);
-ok(old.iis && old.users && old.svc && old.secopt && old.v === 2, '앞 버전 저장 상태에 새 항목 채움');
+ok(old.iis && old.users && old.svc && old.secopt && old.v === 3, '앞 버전 저장 상태에 새 항목 채움');
 
 console.log('3-3. 새 유형 틀린 풀이');
 (function () {
@@ -233,6 +233,26 @@ console.log('3-3. 새 유형 틀린 풀이');
   t = T.byId('svc-3'); s = T.fresh(t);
   M.svcStop(s, 'WpnUserService'); M.svcSetStart(s, 'WpnUserService', '사용 안 함');
   ok(failedLabels(t, s).length === 3, 'svc-3 비슷한 이름의 다른 서비스를 끔');
+  // 2026-12-05 추가 과제
+  t = T.byId('web-5'); s = T.fresh(t); let id5 = M.findSite(s, 'NEWS-WEB').id;
+  M.errorSet(s, id5, 403, { mode: 'url', path: '/errors/denied.aspx' }); M.ipRuleAdd(s, id5, { mode: 'deny', ip: '172.30.9.0', range: true, mask: '255.255.255.128' });
+  eq(failedLabels(t, s), ['사이트 NEWS-WEB · 로그 파일 형식'], 'web-5 로그 형식을 W3C로 둠');
+  s = T.fresh(t); id5 = M.findSite(s, 'NEWS-WEB').id; M.logSet(s, id5, { format: 'IIS', dir: 'C:\\logs', period: '매일' });
+  M.errorSet(s, id5, 403, { mode: 'file', path: '/errors/denied.aspx' }); M.ipRuleAdd(s, id5, { mode: 'deny', ip: '172.30.9.0', range: true, mask: '255.255.255.0' });
+  eq(failedLabels(t, s), ['사이트 NEWS-WEB · 오류 페이지 403', '사이트 NEWS-WEB · IP 주소 및 도메인 제한 항목'], 'web-5 파일 응답·/24 마스크');
+  ok(!M.logSet(s, id5, { format: 'XML', dir: 'C:\\logs', period: '매일' }).ok && !M.logSet(s, id5, { format: 'IIS', dir: ' ', period: '매일' }).ok, '로깅: 형식·디렉터리 검사');
+  t = T.byId('user-6'); s = T.fresh(t);
+  M.createUser(s, { name: 'kiosk01', pw: 'Kio#2026f', mustChange: false }); M.setUserPvd(s, 'kiosk01', 'vd-lobby.campus.test');
+  let ss = M.clone(M.findUser(s, 'kiosk01').session); ss.active = '10분'; ss.idle = '10분'; ss.onLimit = 'end'; M.setUserSession(s, 'kiosk01', ss); M.addUserToGroups(s, 'kiosk01', ['IIS_IUSRS']);
+  eq(failedLabels(t, s), ['사용자 kiosk01 · 소속 그룹'], 'user-6 Users를 제거하지 않음');
+  ok(!M.setUserPvd(s, 'kiosk01', 'vd lobby').ok && M.setUserPvd(s, 'kiosk01', '').ok, '개인용 가상 데스크톱: 이름 검사, 비우기 허용');
+  t = T.byId('svc-6'); s = T.fresh(t);
+  M.svcSetStart(s, 'W3SVC', '자동'); M.svcStart(s, 'W3SVC');
+  eq(failedLabels(t, s).length, 2, 'svc-6 이름이 비슷한 W3SVC를 고름');
+  eq(M.svcGet(T.fresh(t), 'w3logsvc').start, '수동', 'W3C Logging Service 기본 시작 유형 수동');
+  // 앞 버전 저장 상태 되살리기
+  s = T.fresh(T.byId('web-1')); delete s.iis.sites[0].log; s.users.users.forEach(u => { delete u.pvd; }); M.upgrade(s);
+  ok(s.iis.sites[0].log.format === 'W3C' && s.users.users.every(u => u.pvd === ''), '앞 버전 상태에 로깅·개인용 가상 데스크톱 기본값을 채움');
   t = T.byId('sec-5'); s = T.fresh(t);
   M.secoptSet(s, 'msgTitle', '보안 안내'); M.secoptSet(s, 'msgText', '인가된 사용자만 로그온할 수 있습니다');
   eq(failedLabels(t, s), ['대화형 로그온: 로그온을 시도하는 사용자에 대한 메시지 텍스트'], 'sec-5 마침표 빠뜨림');

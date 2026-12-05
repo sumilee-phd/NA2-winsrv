@@ -205,8 +205,14 @@
         group('콜백 옵션', radio('dcb', '콜백 안 함', d.dial.callback === 'none', () => { d.dial.callback = 'none'; }), radio('dcb', '호출자가 설정(라우팅 및 원격 액세스 서비스만)', d.dial.callback === 'caller', () => { d.dial.callback = 'caller'; }),
           radio('dcb', '항상 콜백', d.dial.callback === 'always', () => { d.dial.callback = 'always'; })),
         check('고정 IP 주소 할당', false, null, true), check('고정 경로 적용', false, null, true));
+      // 개인용 가상 데스크톱
+      const pvdIn = textIn({ value: d.pvd || '', label: '컴퓨터 이름', width: 22, onInput: v => { d.pvd = v; } });
+      const pvd = h('div', {}, h('p', {}, '이 사용자에게 할당할 개인용 가상 데스크톱을 지정합니다.'),
+        h('label', { class: 'flab' }, '컴퓨터 이름:'), pvdIn, h('p', { class: 'note' }, '예: vd01.campus.test. 비워 두면 할당하지 않습니다.'));
       function apply() {
         const s = ctx.st();
+        const rp = M.setUserPvd(s, u.name, d.pvd);
+        if (!rp.ok) { msg({ title: u.name + ' 속성', icon: 'err', text: rp.error }); return false; }
         const r = M.setUserGeneral(s, u.name, d);
         if (!r.ok) { msg({ title: u.name + ' 속성', icon: 'err', text: r.error }); return false; }
         const cur = M.groupsOf(s, u.name);
@@ -219,7 +225,7 @@
       dialog({ title: u.name + ' 속성', width: 42, body: tabs([
         { id: 'gen', label: '일반', body: gen }, { id: 'mem', label: '소속 그룹', body: mem }, { id: 'prof', label: '프로필', out: true }, { id: 'env', label: '환경', out: true },
         { id: 'ses', label: '세션', body: ses }, { id: 'rem', label: '원격 제어', body: rem }, { id: 'rdsp', label: '원격 데스크톱 서비스 프로필', out: true },
-        { id: 'vd', label: '개인용 가상 데스크톱', out: true }, { id: 'dial', label: '전화 접속 로그인', body: dial }]),
+        { id: 'vd', label: '개인용 가상 데스크톱', body: pvd }, { id: 'dial', label: '전화 접속 로그인', body: dial }]),
         buttons: [{ label: '확인', primary: true, onClick: () => apply() ? undefined : false }, { label: '취소', cancel: true }, { label: '적용', keep: true, onClick: () => { apply(); } }] });
     }
 

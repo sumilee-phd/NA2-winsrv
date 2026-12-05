@@ -63,6 +63,7 @@
     ['Windows Update', 'wuauserv', 'Windows와 기타 프로그램의 업데이트를 검색하고 내려받아 설치합니다.', '수동', OFF, LS],
     ['Windows 푸시 알림 사용자 서비스', 'WpnUserService', '로컬 알림과 푸시 알림을 지원하는 Windows 알림 플랫폼을 사용자 세션에서 호스팅합니다.', '수동', ON, LS],
     ['Windows 푸시 알림 시스템 서비스', 'WpnService', '세션 0에서 실행되며 알림 플랫폼과 연결 공급자를 호스팅해 디바이스와 WNS 서버 사이의 연결을 처리합니다.', '자동', ON, LS],
+    ['W3C Logging Service', 'w3logsvc', 'IIS(인터넷 정보 서비스)에서 구성한 W3C 사용자 지정 로깅을 처리합니다. 이 서비스를 중지하면 IIS의 W3C 사용자 지정 로그가 기록되지 않습니다.', '수동', OFF, LS],
     ['Workstation', 'LanmanWorkstation', 'SMB 프로토콜로 네트워크 연결을 만들고 유지합니다.', '자동', ON, NS, true],
     ['World Wide Web Publishing Service', 'W3SVC', 'IIS 관리자를 통해 웹 연결과 관리를 제공합니다.', '자동', ON, LS, true],
   ].map(function (r) { return { display: r[0], name: r[1], desc: r[2], start: r[3], status: r[4], logon: r[5], pausable: !!r[6] }; });
