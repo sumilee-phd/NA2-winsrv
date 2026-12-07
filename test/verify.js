@@ -256,6 +256,32 @@ console.log('3-3. 새 유형 틀린 풀이');
   t = T.byId('sec-5'); s = T.fresh(t);
   M.secoptSet(s, 'msgTitle', '보안 안내'); M.secoptSet(s, 'msgText', '인가된 사용자만 로그온할 수 있습니다');
   eq(failedLabels(t, s), ['대화형 로그온: 로그온을 시도하는 사용자에 대한 메시지 텍스트'], 'sec-5 마침표 빠뜨림');
+  // 2026-12-07 사용자 권한 할당
+  t = T.byId('sec-7'); s = T.fresh(t);
+  M.rightsSet(s, 'shutdown', ['Administrators', 'Users']); M.rightsSet(s, 'remoteShutdown', ['Administrators', 'Backup Operators']);
+  eq(failedLabels(t, s), ['사용자 권한 할당 · 시스템 종료'], 'sec-7 Backup Operators만 빼고 Users를 남김');
+  t = T.byId('sec-8'); s = T.fresh(t);
+  M.rightsSet(s, 'systime', ['shiftop']); M.rightsSet(s, 'backup', ['Administrators']);
+  eq(failedLabels(t, s), ['사용자 권한 할당 · 시스템 시간 변경', '사용자 권한 할당 · 파일 및 디렉터리 백업'], 'sec-8 기존 계정을 지우고 그대로 둘 정책도 바꿈');
+  s = T.fresh(t); M.rightsSet(s, 'systime', ['local service', 'SHIFTOP', 'administrators']);
+  ok(T.grade(t, s).pass && M.rightsText(s, 'systime') === 'LOCAL SERVICE, shiftop, Administrators', 'sec-8 이름은 실제 표기로 저장, 순서·대소문자는 채점에서 보지 않음');
+  t = T.byId('sec-9'); s = T.fresh(t);
+  M.rightsSet(s, 'local', ['Administrators', 'Backup Operators', 'Users', 'Guests']); M.rightsSet(s, 'rdp', ['Administrators']);
+  eq(failedLabels(t, s), ['사용자 권한 할당 · 로컬 로그온 거부', '사용자 권한 할당 · 로컬 로그온 허용'], 'sec-9 거부 대신 허용 정책에 Guests를 넣음');
+  s = T.fresh(t); M.rightsSet(s, 'denyLocal', ['Guest']); M.rightsSet(s, 'rdp', ['Administrators']);
+  eq(failedLabels(t, s), ['사용자 권한 할당 · 로컬 로그온 거부'], 'sec-9 그룹 Guests 대신 사용자 Guest를 넣음');
+  // 기본값과 이름 연동
+  s = M.create();
+  eq([M.rightsText(s, 'shutdown'), M.rightsText(s, 'systime'), M.rightsText(s, 'denyLocal')], ['Administrators, Backup Operators', 'Administrators, LOCAL SERVICE', ''], '사용자 권한 할당 기본값(독립 실행형 서버)');
+  ok(!M.rightsSet(s, 'shutdown', ['Administrator', 'nobody']).ok && M.rightsText(s, 'shutdown') === 'Administrators, Backup Operators', '없는 이름이 있으면 저장하지 않음');
+  ok(M.resolveNames(s, 'local service; NT AUTHORITY\\Everyone; backup operators', 'any').names.join('|') === 'LOCAL SERVICE|Everyone|Backup Operators', '이름 확인: 기본 제공 보안 주체와 그룹');
+  M.secoptSet(s, 'guestName', 'visitor');
+  ok(M.rightsText(s, 'denyNetwork') === 'visitor', 'Guest 이름을 바꾸면 사용자 권한 할당에도 반영');
+  M.createUser(s, { name: 'tmpop', pw: 'Tmp#2026h', mustChange: false }); M.rightsSet(s, 'shutdown', ['Administrators', 'tmpop']);
+  M.renameUser(s, 'tmpop', 'tmpop2'); ok(M.rightsText(s, 'shutdown') === 'Administrators, tmpop2', '사용자 이름 바꾸기가 사용자 권한 할당에 반영');
+  M.deleteUser(s, 'tmpop2'); ok(M.rightsText(s, 'shutdown') === 'Administrators', '삭제한 사용자는 사용자 권한 할당에서 빠짐');
+  s = T.fresh(T.byId('sec-1')); M.secoptSet(s, 'guestName', 'visitor'); delete s.rights; M.upgrade(s);
+  ok(s.rights.shutdown.length === 2 && s.rights.denyNetwork[0] === 'visitor', '앞 버전 상태에 사용자 권한 할당 기본값을 채움(바꾼 Guest 이름 반영)');
 })();
 
 console.log('4. 자료 점검');

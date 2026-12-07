@@ -1,4 +1,4 @@
-/* 기본 자료: 서비스 목록, 로컬 그룹, 로컬 보안 정책의 보안 옵션.
+/* 기본 자료: 서비스 목록, 로컬 그룹, 로컬 보안 정책의 보안 옵션과 사용자 권한 할당.
  * 이름은 실기 연습 프로그램과 Windows Server의 표시 이름을 따랐고, 설명 문장은 핵심어(6to4, WNS, 하트비트 등)를 살려 새로 썼다.
  */
 (function (root, factory) {
@@ -107,7 +107,29 @@
     ['printerDrivers', '장치: 사용자가 프린터 드라이버를 설치할 수 없게 함', 'bool', true],
   ].map(function (r) { return { key: r[0], label: r[1], kind: r[2], def: r[3] }; });
 
+  /* 사용자 권한 할당: [키, 정책 이름, 기본 계정·그룹, 설명]
+   * 정책 이름은 Windows 한국어 보안 설정 편집기 리소스(wsecedit.dll.mui)의 표기, 기본값은 Microsoft 문서의
+   * 「독립 실행형 서버 기본 설정」(User Rights Assignment 정책별 문서, 2026-12-07 확인)을 따랐다. 설명 문장은 새로 썼다. */
+  var A = 'Administrators', BO = 'Backup Operators';
+  var RIGHTS = [
+    ['audit', '감사 및 보안 로그 관리', [A], '파일, 레지스트리 키 같은 개체의 감사 설정을 지정하고 보안 로그를 보거나 지울 수 있는 계정입니다.'],
+    ['network', '네트워크에서 이 컴퓨터 액세스', ['Everyone', A, 'Users', BO], '네트워크를 거쳐 이 컴퓨터의 공유 폴더 같은 자원에 연결할 수 있는 계정입니다.'],
+    ['denyNetwork', '네트워크에서 이 컴퓨터 액세스 거부', ['Guest'], '네트워크를 거쳐 이 컴퓨터에 연결하지 못하는 계정입니다. 「네트워크에서 이 컴퓨터 액세스」보다 우선합니다.'],
+    ['denyLocal', '로컬 로그온 거부', [], '이 컴퓨터 앞에서 직접 로그온하지 못하는 계정입니다. 「로컬 로그온 허용」보다 우선합니다.'],
+    ['local', '로컬 로그온 허용', [A, BO, 'Users'], '이 컴퓨터 앞에서 직접 로그온할 수 있는 계정입니다.'],
+    ['systime', '시스템 시간 변경', [A, 'LOCAL SERVICE'], '컴퓨터 내부 시계의 날짜와 시간을 바꿀 수 있는 계정입니다. 시간을 바꾸면 이벤트 로그에 기록되는 시간도 달라집니다.'],
+    ['shutdown', '시스템 종료', [A, BO], '이 컴퓨터에 로그온한 상태에서 운영 체제를 종료할 수 있는 계정입니다.'],
+    ['rdp', '원격 데스크톱 서비스를 통한 로그온 허용', [A, 'Remote Desktop Users'], '원격 데스크톱 연결로 이 컴퓨터에 로그온할 수 있는 계정입니다.'],
+    ['remoteShutdown', '원격 시스템에서 강제 종료', [A], '네트워크의 다른 컴퓨터에서 이 컴퓨터를 종료할 수 있는 계정입니다.'],
+    ['driver', '장치 드라이버 로드 및 언로드', [A], '장치 드라이버를 커널 모드로 불러오거나 내릴 수 있는 계정입니다. 플러그 앤 플레이 드라이버에는 적용되지 않습니다.'],
+    ['owner', '파일 또는 기타 개체의 소유권 가져오기', [A], '파일, 폴더, 레지스트리 키 같은 개체의 소유권을 가져올 수 있는 계정입니다.'],
+    ['backup', '파일 및 디렉터리 백업', [A, BO], '백업을 위해 파일과 폴더의 사용 권한을 무시하고 읽을 수 있는 계정입니다.'],
+    ['restore', '파일 및 디렉터리 복원', [A, BO], '복원을 위해 파일과 폴더의 사용 권한을 무시하고 쓸 수 있는 계정입니다.'],
+  ].map(function (r) { return { key: r[0], label: r[1], def: r[2], desc: r[3] }; });
+  // 사용자 권한에 넣을 수 있는 기본 제공 보안 주체
+  var PRINCIPALS = ['Everyone', 'Authenticated Users', 'LOCAL SERVICE', 'NETWORK SERVICE', 'SERVICE', 'INTERACTIVE'];
+
   var SESSION_TIMES = ['안 함', '1분', '5분', '10분', '15분', '30분', '1시간', '2시간', '3시간', '1일', '2일'];
 
-  return { SERVICES: SERVICES, GROUPS: GROUPS, SECOPTS: SECOPTS, SESSION_TIMES: SESSION_TIMES };
+  return { SERVICES: SERVICES, GROUPS: GROUPS, SECOPTS: SECOPTS, RIGHTS: RIGHTS, PRINCIPALS: PRINCIPALS, SESSION_TIMES: SESSION_TIMES };
 }));

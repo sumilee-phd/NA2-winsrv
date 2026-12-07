@@ -200,6 +200,26 @@
     await press('확인');
     if (top()) fail('보안 옵션 창이 남아 있음');
   }
+  /* 사용자 권한 할당: 정책을 두 번 눌러 remove의 이름을 제거하고 add의 이름을 「사용자 또는 그룹 추가...」로 넣는다 */
+  async function rightEdit(policyName, remove, add) {
+    await open('sec');
+    if (row('로컬 정책').getAttribute('aria-expanded') === 'false') await expand('로컬 정책');
+    await sel('사용자 권한 할당');
+    await dbl(lvRow(policyName));
+    const d = top();
+    for (const n of remove || []) {
+      const tr = [...d.querySelectorAll('.lv tbody tr')].find(x => x.cells[0] && x.cells[0].textContent.trim() === n);
+      if (!tr) fail('권한 목록에 없음: ' + n);
+      await click(tr); await press('제거', d);
+    }
+    for (const n of add || []) {
+      await press('사용자 또는 그룹 추가...', d);
+      await set('선택할 개체 이름', n); await press('이름 확인'); await press('확인');
+      if (top() !== d) fail('선택 창이 닫히지 않음');
+    }
+    await press('확인', d);
+    if (top()) fail('사용자 권한 할당 속성 창이 남아 있음');
+  }
   async function iisSites() { await open('iis'); if (row('사이트').getAttribute('aria-expanded') === 'false') await expand('사이트'); }
   async function addWeb(p) {
     await iisSites(); await sel('사이트'); await rclick(row('사이트')); await pick('웹 사이트 추가...');
@@ -285,6 +305,9 @@
     'net-5': () => ipv4('로컬 영역 연결', { ip: '192.168.150.65', mask: '255.255.255.224', gw: '192.168.150.94', dns1: '192.168.150.2' }),
     'sec-5': async () => { await secOpt('대화형 로그온: 로그온을 시도하는 사용자에 대한 메시지 제목', '보안 안내'); await secOpt('대화형 로그온: 로그온을 시도하는 사용자에 대한 메시지 텍스트', '인가된 사용자만 로그온할 수 있습니다.'); },
     'sec-6': async () => { await secOpt('계정: Administrator 계정 이름 바꾸기', 'srvadmin'); await secOpt('계정: Guest 계정 상태', false); await policy('암호 정책', '최대 암호 사용 기간', 30); },
+    'sec-7': async () => { await rightEdit('시스템 종료', ['Backup Operators', 'Users']); await rightEdit('원격 시스템에서 강제 종료', [], ['backup operators']); },
+    'sec-8': async () => { await rightEdit('시스템 시간 변경', [], ['shiftop']); },
+    'sec-9': async () => { await rightEdit('로컬 로그온 거부', [], ['Guests']); await rightEdit('원격 데스크톱 서비스를 통한 로그온 허용', ['Remote Desktop Users']); },
     'dns-5': async () => {
       await newZone('corp.test', 'none'); await addHost('corp.test', 'mail', '10.40.0.25');
       await soa('corp.test', async () => { await set('새로 고침 간격 수', '1800'); await set('새로 고침 간격 단위', '초'); await set('다시 시도 간격 수', '300'); await set('다시 시도 간격 단위', '초'); });

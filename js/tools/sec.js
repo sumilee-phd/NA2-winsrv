@@ -1,5 +1,6 @@
-/* 로컬 보안 정책: 보안 설정 > 계정 정책 > 암호 정책 · 계정 잠금 정책
+/* 로컬 보안 정책: 보안 설정 > 계정 정책 > 암호 정책 · 계정 잠금 정책, 로컬 정책 > 사용자 권한 할당 · 보안 옵션
  * 정책 속성 창의 「확인」 「적용」은 값 검사 뒤, 다른 항목이 함께 바뀌어야 하면 「제안된 값 변경」 창을 먼저 띄운다.
+ * 사용자 권한 할당의 속성 창은 계정·그룹 목록을 고친 뒤 「확인」 「적용」을 눌러야 저장한다.
  */
 (function (G) {
   'use strict';
@@ -27,7 +28,7 @@
   };
   const NODES = [{ id: 'root', label: '보안 설정', icon: 'sec', kids: [
     { id: 'acct', label: '계정 정책', icon: 'folder', kids: [{ id: 'pw', label: '암호 정책', icon: 'folder' }, { id: 'lock', label: '계정 잠금 정책', icon: 'folder' }] },
-    { id: 'local', label: '로컬 정책', icon: 'folder', kids: [{ id: 'audit', label: '감사 정책', icon: 'folder', out: true }, { id: 'rights', label: '사용자 권한 할당', icon: 'folder', out: true }, { id: 'opts', label: '보안 옵션', icon: 'folder' }] },
+    { id: 'local', label: '로컬 정책', icon: 'folder', kids: [{ id: 'audit', label: '감사 정책', icon: 'folder', out: true }, { id: 'rights', label: '사용자 권한 할당', icon: 'folder' }, { id: 'opts', label: '보안 옵션', icon: 'folder' }] },
     { id: 'fw', label: '고급 보안이 포함된 Windows Defender 방화벽', icon: 'folder', out: true },
     { id: 'nlm', label: '네트워크 목록 관리자 정책', icon: 'folder', out: true },
     { id: 'pk', label: '공개 키 정책', icon: 'folder', out: true },
@@ -87,6 +88,13 @@
           dbl: k => openOpt(k),
           context: (k, at) => menu(at, [{ label: '속성', bold: true, onClick: () => openOpt(k) }, { sep: true }, { label: '도움말', out: true }]),
         });
+      } else if (ui.sel === 'rights') {
+        const rows = M.CAT.RIGHTS.map(r => ({ key: r.key, cells: [h('span', { class: 'cellic' }, icon('doc'), r.label), M.rightsText(st, r.key)] }));
+        right = listView([{ label: '정책', w: '50%' }, { label: '보안 설정' }], rows, ui.row, {
+          select: k => { ui.row = k; },
+          dbl: k => openRight(k),
+          context: (k, at) => menu(at, [{ label: '속성', bold: true, onClick: () => openRight(k) }, { sep: true }, { label: '도움말', out: true }]),
+        });
       } else if (CHILD[ui.sel]) {
         right = listView([{ label: '이름' }], CHILD[ui.sel].map(n => ({ key: n, cells: [h('span', { class: 'cellic' }, icon('folder'), n)] })), null, {});
       } else right = TK.OUT_NODE();
@@ -117,8 +125,38 @@
       return [{ label: '보기', out: true }, { label: '새로 고침', onClick: renderRight }, { label: '목록 내보내기', out: true }, { sep: true }, { label: '도움말', out: true }];
     }
     function rowMenu(k) { return [{ label: '속성', bold: true, onClick: () => openPolicy(k) }, { sep: true }, { label: '도움말', out: true }]; }
+    /* 사용자 권한 할당 속성: 계정·그룹 목록, 「사용자 또는 그룹 추가...」 「제거」 */
+    function openRight(key) {
+      const d = M.rightsDef(key), list = M.rightsList(ctx.st(), key);
+      let sel = null;
+      const host = h('div', { class: 'rightlist' });
+      const draw = () => {
+        host.innerHTML = '';
+        host.appendChild(listView([{ label: '사용자 및 그룹' }], list.map(p => ({ key: p, cells: [h('span', { class: 'cellic' }, icon(M.principalKind(ctx.st(), p) === 'user' ? 'user' : 'group'), p)] })), sel,
+          { select: p => { sel = p; } }, '이 정책에 할당된 사용자나 그룹이 없습니다.'));
+      };
+      draw();
+      const body = h('div', { class: 'polbody' }, h('div', { class: 'polhead' }, icon('doc', 'big'), h('b', {}, d.label)), host,
+        h('div', { class: 'brow' },
+          h('button', { type: 'button', class: 'btn', onclick: () => WS.selectObjects(ctx, 'any', names => {
+            names.forEach(n => { if (!list.some(x => x.toLowerCase() === n.toLowerCase())) list.push(n); });
+            draw();
+          }) }, '사용자 또는 그룹 추가...'),
+          h('button', { type: 'button', class: 'btn', onclick: () => { if (sel) { list.splice(list.indexOf(sel), 1); sel = null; draw(); } } }, '제거')));
+      let dlg;
+      function apply(closeAfter) {
+        const r = M.rightsSet(ctx.st(), key, list);
+        if (!r.ok) { msg({ title: d.label + ' 속성', icon: 'err', text: r.error }); return; }
+        ctx.commit();
+        if (closeAfter) dlg.close('확인');
+      }
+      dlg = dialog({ title: d.label + ' 속성', width: 38,
+        body: tabs([{ id: 'set', label: '로컬 보안 설정', body }, { id: 'exp', label: '설명', body: h('div', { class: 'explain' }, h('h4', {}, d.label), h('p', {}, d.desc)) }]),
+        buttons: [{ label: '확인', primary: true, keep: true, onClick: () => apply(true) }, { label: '취소', cancel: true }, { label: '적용', keep: true, onClick: () => apply(false) }] });
+    }
     function actionMenu() {
       if (ui.row && ui.sel === 'opts') return [{ label: '속성', bold: true, onClick: () => openOpt(ui.row) }];
+      if (ui.row && ui.sel === 'rights') return [{ label: '속성', bold: true, onClick: () => openRight(ui.row) }];
       return ui.row && (ui.sel === 'pw' || ui.sel === 'lock') ? rowMenu(ui.row) : nodeMenu(ui.sel);
     }
 

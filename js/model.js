@@ -1,5 +1,5 @@
 /* 윈도우 서버 설정 연습: 상태 모델(DOM 없음). 브라우저와 Node 시험이 같이 읽는다.
- * 네트워크 속성(TCP/IPv4) · 로컬 보안 정책(암호·계정 잠금) · DHCP(새 범위) · DNS(영역·A·CNAME·SOA)
+ * 네트워크 속성(TCP/IPv4) · 로컬 보안 정책(암호·계정 잠금·보안 옵션·사용자 권한 할당) · DHCP(새 범위) · DNS(영역·A·CNAME·SOA)
  * 화면 프로그램은 이 파일의 함수로만 상태를 바꾼다. 채점은 최종 상태를 읽는다.
  */
 (function (root, factory) {
@@ -87,6 +87,13 @@
     if (!st.users) st.users = defaultUsers();
     if (!st.svc) st.svc = {};
     if (!st.secopt) { st.secopt = {}; CAT.SECOPTS.forEach(function (o) { st.secopt[o.key] = o.def; }); }
+    if (!st.rights) {
+      st.rights = {};
+      CAT.RIGHTS.forEach(function (r) { st.rights[r.key] = r.def.slice(); });
+      // 앞 버전 상태에서 Guest 이름을 바꿨으면 거부 정책에도 바뀐 이름을 쓴다
+      var g = st.users.users.filter(function (u) { return u.builtinKey === 'guest'; })[0];
+      if (g) renamePrincipal(st, 'Guest', g.name);
+    }
     st.iis.sites.forEach(function (x) { if (x.kind === 'web' && !x.log) x.log = logBase(); });
     st.users.users.forEach(function (u) { if (u.pvd == null) u.pvd = ''; });
     st.v = 3;
@@ -800,13 +807,23 @@
     if (u.builtin) return { ok: false, error: '기본 제공 계정은 삭제할 수 없습니다.' };
     st.users.users = st.users.users.filter(function (x) { return x !== u; });
     st.users.groups.forEach(function (g) { g.members = g.members.filter(function (m) { return m.toLowerCase() !== u.name.toLowerCase(); }); });
+    renamePrincipal(st, u.name, null);
     return { ok: true };
+  }
+  /* 사용자 권한 할당은 계정을 이름이 아닌 SID로 기억한다. 이름을 바꾸면 목록의 이름도 바뀌고, 삭제하면 목록에서 빠진다(new가 null) */
+  function renamePrincipal(st, old, nn) {
+    if (!st.rights) return;
+    var o = String(old).toLowerCase();
+    for (var k in st.rights) {
+      st.rights[k] = st.rights[k].map(function (p) { return p.toLowerCase() === o ? nn : p; }).filter(function (p) { return p != null; });
+    }
   }
   function renameUser(st, name, nn) {
     var u = findUser(st, name), e = checkAccountName(st, nn, '사용자', u);
     if (e) return { ok: false, error: e };
     var old = u.name; u.name = String(nn).trim();
     st.users.groups.forEach(function (g) { g.members = g.members.map(function (m) { return m.toLowerCase() === old.toLowerCase() ? u.name : m; }); });
+    renamePrincipal(st, old, u.name);
     if (u.builtinKey === 'admin') st.secopt.adminName = u.name;
     if (u.builtinKey === 'guest') st.secopt.guestName = u.name;
     return { ok: true };
@@ -834,6 +851,12 @@
     var names = String(text || '').split(';').map(function (s) { return s.trim().replace(/^[^\\]*\\/, ''); }).filter(Boolean);
     var out = [];
     for (var i = 0; i < names.length; i++) {
+      if (kind === 'any') {           // 사용자 권한 할당: 사용자, 그룹, 기본 제공 보안 주체
+        var p = findPrincipal(st, names[i]);
+        if (!p) return { ok: false, error: '"' + names[i] + '" 이름의 사용자, 서비스 계정 또는 그룹을 찾을 수 없습니다. 이름을 확인하거나 「고급」의 「지금 찾기」로 고릅니다.' };
+        out.push(p);
+        continue;
+      }
       var o = kind === 'group' ? findGroup(st, names[i]) : findUser(st, names[i]);
       if (!o) return { ok: false, error: '"' + names[i] + '" 이름의 ' + (kind === 'group' ? '그룹' : '사용자') + '을(를) 찾을 수 없습니다. 이름을 확인하거나 「고급」의 「지금 찾기」로 고릅니다.' };
       out.push(o.name);
@@ -896,9 +919,40 @@
       v = v.trim();
       var old = u.name; u.name = v;
       st.users.groups.forEach(function (g) { g.members = g.members.map(function (m) { return m.toLowerCase() === old.toLowerCase() ? v : m; }); });
+      renamePrincipal(st, old, v);
     }
     st.secopt[key] = key === 'msgText' ? v : v.trim();
     return { ok: true };
+  }
+
+  /* ------------------------------------------------------------ 로컬 보안 정책: 사용자 권한 할당 */
+  function rightsDef(key) { return CAT.RIGHTS.filter(function (r) { return r.key === key; })[0]; }
+  function rightsList(st, key) { return st.rights[key].slice(); }
+  function rightsText(st, key) { return st.rights[key].join(', '); }
+  /* 목록 전체를 바꾼다. 이름은 사용자·그룹·기본 제공 보안 주체에서 찾아 실제 표기로 저장하고, 같은 이름은 한 번만 둔다 */
+  function rightsSet(st, key, list) {
+    if (!rightsDef(key)) return { ok: false, error: '없는 정책입니다.' };
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var p = findPrincipal(st, list[i]);
+      if (!p) return { ok: false, error: '"' + list[i] + '" 이름의 사용자 또는 그룹을 찾을 수 없습니다.' };
+      if (!out.some(function (x) { return x.toLowerCase() === p.toLowerCase(); })) out.push(p);
+    }
+    st.rights[key] = out;
+    return { ok: true };
+  }
+  function findPrincipal(st, name) {
+    var n = String(name || '').trim().replace(/^[^\\]*\\/, '');
+    var u = findUser(st, n), g = findGroup(st, n);
+    if (u) return u.name;
+    if (g) return g.name;
+    var w = CAT.PRINCIPALS.filter(function (x) { return x.toLowerCase() === n.toLowerCase(); })[0];
+    return w || null;
+  }
+  function principalKind(st, name) {
+    if (findUser(st, name)) return 'user';
+    if (findGroup(st, name)) return 'group';
+    return 'principal';
   }
 
   var API = {
@@ -916,6 +970,7 @@
     START_TYPES: START_TYPES, SVC_ON: SVC_ON, SVC_OFF: SVC_OFF, SVC_PAUSE: SVC_PAUSE, svcGet: svcGet, svcList: svcList,
     svcSetStart: svcSetStart, svcStart: svcStart, svcStop: svcStop, svcPause: svcPause, svcResume: svcResume,
     secoptDef: secoptDef, secoptText: secoptText, secoptValueText: secoptValueText, secoptSet: secoptSet, CAT: CAT,
+    rightsDef: rightsDef, rightsList: rightsList, rightsText: rightsText, rightsSet: rightsSet, findPrincipal: findPrincipal, principalKind: principalKind,
     parseIp: parseIp, isIp: isIp, normIp: normIp, ipToInt: ipToInt, intToIp: intToIp,
     maskFromLen: maskFromLen, lenFromMask: lenFromMask, netOf: netOf, bcastOf: bcastOf, sameNet: sameNet,
     normName: normName, withDot: withDot, validDnsName: validDnsName,

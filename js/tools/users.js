@@ -9,9 +9,17 @@
   const TK = WS.toolkit;
   const ST = () => M.CAT.SESSION_TIMES;
 
-  /* 사용자 또는 그룹 선택 창. 고른 이름 배열을 넘긴다 */
+  /* 사용자 또는 그룹 선택 창. 고른 이름 배열을 넘긴다.
+   * kind: 'user' · 'group' · 'any'(사용자 권한 할당: 사용자, 그룹, 기본 제공 보안 주체) */
   function selectObjects(ctx, kind, onOk) {
-    const label = kind === 'group' ? '그룹' : '사용자';
+    const label = kind === 'group' ? '그룹' : kind === 'any' ? '사용자, 서비스 계정 또는 그룹' : '사용자';
+    const tw = kind === 'any' ? 22 : 16;
+    const found = () => {
+      const s = ctx.st();
+      if (kind === 'group') return s.users.groups.map(o => ({ name: o.name, ic: 'group' }));
+      if (kind === 'user') return s.users.users.map(o => ({ name: o.name, ic: 'user' }));
+      return [...s.users.users.map(o => ({ name: o.name, ic: 'user' })), ...s.users.groups.map(o => ({ name: o.name, ic: 'group' })), ...M.CAT.PRINCIPALS.map(n => ({ name: n, ic: 'group' }))];
+    };
     const ta = h('textarea', { class: 'tarea', rows: 3, 'aria-label': '선택할 개체 이름', spellcheck: false });
     function check() {
       const r = M.resolveNames(ctx.st(), ta.value, kind);
@@ -24,21 +32,21 @@
       const host = h('div');
       const draw = list => {
         host.innerHTML = '';
-        const rows = list.map(o => ({ key: o.name, cells: [h('span', { class: 'cellic' }, icon(kind === 'group' ? 'group' : 'user'), o.name), ctx.st().server] }));
+        const rows = list.map(o => ({ key: o.name, cells: [h('span', { class: 'cellic' }, icon(o.ic), o.name), M.CAT.PRINCIPALS.includes(o.name) ? '' : ctx.st().server] }));
         host.appendChild(listView([{ label: '이름(RDN)', w: '60%' }, { label: '폴더 내' }], rows, null, { select: n => { sel = new Set([n]); }, dbl: n => { sel = new Set([n]); d2.buttons['확인'].click(); } }, '「지금 찾기」를 누르면 결과가 나옵니다.'));
       };
       draw([]);
       const d2 = dialog({ title: label + ' 선택', width: 40, body: h('div', { class: 'objsel' },
-        h('label', { class: 'flab' }, '개체 유형을 선택하십시오.'), h('div', { class: 'fin' }, textIn({ value: label, label: '개체 유형', width: 16, readonly: true }), h('button', { type: 'button', class: 'btn', disabled: true, title: WS.ui.OUT_TIP }, '개체 유형')),
-        h('label', { class: 'flab' }, '찾을 위치를 선택하십시오.'), h('div', { class: 'fin' }, textIn({ value: ctx.st().server, label: '위치', width: 16, readonly: true }), h('button', { type: 'button', class: 'btn', disabled: true, title: WS.ui.OUT_TIP }, '위치')),
+        h('label', { class: 'flab' }, '개체 유형을 선택하십시오.'), h('div', { class: 'fin' }, textIn({ value: label, label: '개체 유형', width: tw, readonly: true }), h('button', { type: 'button', class: 'btn', disabled: true, title: WS.ui.OUT_TIP }, '개체 유형')),
+        h('label', { class: 'flab' }, '찾을 위치를 선택하십시오.'), h('div', { class: 'fin' }, textIn({ value: ctx.st().server, label: '위치', width: tw, readonly: true }), h('button', { type: 'button', class: 'btn', disabled: true, title: WS.ui.OUT_TIP }, '위치')),
         h('div', { class: 'brow spread' }, h('span', { class: 'note' }, '일반 쿼리는 이 연습에서 다루지 않습니다.'),
-          h('button', { type: 'button', class: 'btn primary', onclick: () => draw(kind === 'group' ? ctx.st().users.groups : ctx.st().users.users) }, '지금 찾기')),
+          h('button', { type: 'button', class: 'btn primary', onclick: () => draw(found()) }, '지금 찾기')),
         h('label', { class: 'flab' }, '검색 결과:'), host),
         buttons: [{ label: '확인', primary: true, onClick: () => { if (!sel.size) return; ta.value = [...sel].join('; '); } }, { label: '취소', cancel: true }] });
     }
     dialog({ title: label + ' 선택', width: 38, body: h('div', { class: 'objsel' },
-      h('label', { class: 'flab' }, '개체 유형을 선택하십시오.'), h('div', { class: 'fin' }, textIn({ value: label, label: '개체 유형', width: 16, readonly: true }), h('button', { type: 'button', class: 'btn', disabled: true, title: WS.ui.OUT_TIP }, '개체 유형')),
-      h('label', { class: 'flab' }, '찾을 위치를 선택하십시오.'), h('div', { class: 'fin' }, textIn({ value: ctx.st().server, label: '위치', width: 16, readonly: true }), h('button', { type: 'button', class: 'btn', disabled: true, title: WS.ui.OUT_TIP }, '위치')),
+      h('label', { class: 'flab' }, '개체 유형을 선택하십시오.'), h('div', { class: 'fin' }, textIn({ value: label, label: '개체 유형', width: tw, readonly: true }), h('button', { type: 'button', class: 'btn', disabled: true, title: WS.ui.OUT_TIP }, '개체 유형')),
+      h('label', { class: 'flab' }, '찾을 위치를 선택하십시오.'), h('div', { class: 'fin' }, textIn({ value: ctx.st().server, label: '위치', width: tw, readonly: true }), h('button', { type: 'button', class: 'btn', disabled: true, title: WS.ui.OUT_TIP }, '위치')),
       h('label', { class: 'flab' }, '선택할 개체 이름을 입력하십시오(예):'),
       h('div', { class: 'lrow' }, ta, h('div', { class: 'lbtns' }, h('button', { type: 'button', class: 'btn', onclick: check }, '이름 확인'))),
       h('div', { class: 'brow' }, h('button', { type: 'button', class: 'btn', onclick: advanced }, '고급'))),
@@ -264,4 +272,5 @@
   }
 
   WS.tools.users = { id: 'users', title: '컴퓨터 관리', icon: 'comp', create };
+  WS.selectObjects = selectObjects;   // 로컬 보안 정책의 사용자 권한 할당도 같은 선택 창을 쓴다
 })(window);

@@ -11,7 +11,7 @@
 
   var TYPES = [
     { id: 'net', no: 1, name: '네트워크 속성', tool: 'net', desc: 'TCP/IPv4 주소 · 서브넷 마스크 · 게이트웨이 · DNS 서버' },
-    { id: 'sec', no: 2, name: '로컬 보안 정책', tool: 'sec', desc: '암호 정책 · 계정 잠금 정책 · 보안 옵션(로그온 메시지·계정 이름)' },
+    { id: 'sec', no: 2, name: '로컬 보안 정책', tool: 'sec', desc: '암호 정책 · 계정 잠금 정책 · 보안 옵션(로그온 메시지·계정 이름) · 사용자 권한 할당' },
     { id: 'dhcp', no: 3, name: 'DHCP', tool: 'dhcp', desc: '새 범위 마법사 · 제외 범위 · 임대 기간 · 옵션' },
     { id: 'dns', no: 4, name: 'DNS', tool: 'dns', desc: '새 영역 · 호스트(A) · 별칭(CNAME) · SOA · 영어형 문제' },
     { id: 'web', no: 5, name: '웹(IIS)', tool: 'iis', desc: '웹 사이트 추가 · 고급 설정 · 기본 문서 · 인증 · IP 제한 · 오류 페이지 · SMTP' },
@@ -125,6 +125,12 @@
   // 보안 옵션
   function secopt(key, value) {
     return C(M.secoptDef(key).label, M.secoptValueText(key, value) || NONE, function (st) { return M.secoptText(st, key) || NONE; });
+  }
+  // 사용자 권한 할당: 계정·그룹 목록이 문제와 같은지(순서·대소문자는 보지 않음)
+  function right(key, list) {
+    var norm = function (a) { return a.map(function (x) { return x.toLowerCase(); }).sort().join('|'); };
+    return C('사용자 권한 할당 · ' + M.rightsDef(key).label, list.join(', ') || NONE, function (st) { return M.rightsText(st, key) || NONE; },
+      function (st) { return norm(M.rightsList(st, key)) === norm(list); });
   }
   // IIS 공통
   function siteC(name, label, expect, fn, ok) {
@@ -245,6 +251,7 @@
   var OPEN_NET = '바탕의 「네트워크 연결」을 엽니다. 대상 연결을 마우스 오른쪽 단추로 누르고 「속성」을 고릅니다.';
   var OPEN_V4 = '목록에서 「Internet Protocol Version 4 (TCP/IPv4)」를 선택하고 「속성」을 누릅니다(항목을 두 번 눌러도 열립니다).';
   var OPEN_SEC = '바탕의 「로컬 보안 정책」을 엽니다. 왼쪽 트리에서 「계정 정책」 아래의 정책 폴더를 선택합니다.';
+  var OPEN_RIGHTS = '바탕의 「로컬 보안 정책」을 엽니다. 「로컬 정책」 > 「사용자 권한 할당」을 선택합니다. 오른쪽 목록의 「보안 설정」 열에 정책마다 권한을 가진 계정과 그룹이 나옵니다.';
   var OPEN_DHCP = '바탕의 「DHCP」를 엽니다. 트리에서 서버 아래 「IPv4」를 먼저 왼쪽 단추로 선택한 뒤 마우스 오른쪽 단추로 누르고 「새 범위」를 고릅니다.';
   var OPEN_DNS = '바탕의 「DNS 관리자」를 엽니다. 트리에서 서버 아래 「정방향 조회 영역」을 펼칩니다.';
   var OPEN_IIS = '바탕의 「IIS 관리자」를 엽니다. 왼쪽 연결 트리에서 서버 아래 「사이트」를 펼칩니다.';
@@ -382,6 +389,41 @@
         '「계정 정책」 > 「암호 정책」의 최대 암호 사용 기간을 30일로 바꿉니다.'],
       checks: [secopt('adminName', 'srvadmin'), secopt('guestOn', false), sec('maxAge', 30)],
       solve: function (st) { M.secoptSet(st, 'adminName', 'srvadmin'); M.secoptSet(st, 'guestOn', false); return M.secSet(st, 'maxAge', 30); },
+    },
+    {
+      id: 'sec-7', type: 'sec', title: '사용자 권한 할당: 시스템 종료 · 원격 강제 종료',
+      q: '로컬 보안 정책의 사용자 권한 할당을 다음과 같이 설정하십시오. 표에 없는 계정과 그룹은 권한을 갖지 않게 합니다.',
+      given: [['시스템 종료', 'Administrators'], ['원격 시스템에서 강제 종료', 'Administrators, Backup Operators']],
+      setup: function (st) { M.rightsSet(st, 'shutdown', ['Administrators', 'Backup Operators', 'Users']); },
+      steps: [OPEN_RIGHTS,
+        '「시스템 종료」를 두 번 누릅니다. 목록에서 Backup Operators를 선택하고 「제거」를 누릅니다. 이 과제에서는 Users도 들어 있으므로 Users도 제거합니다. 「확인」을 누릅니다.',
+        '「원격 시스템에서 강제 종료」를 두 번 누르고 「사용자 또는 그룹 추가...」를 누릅니다. Backup Operators를 입력하고 「이름 확인」을 누른 뒤 「확인」을 누릅니다. 속성 창도 「확인」으로 닫습니다.',
+        '오른쪽 목록의 「보안 설정」 열을 문제의 표와 하나씩 대조합니다.'],
+      checks: [right('shutdown', ['Administrators']), right('remoteShutdown', ['Administrators', 'Backup Operators'])],
+      solve: function (st) { M.rightsSet(st, 'shutdown', ['Administrators']); return M.rightsSet(st, 'remoteShutdown', ['Administrators', 'Backup Operators']); },
+    },
+    {
+      id: 'sec-8', type: 'sec', title: '사용자 권한 할당: 사용자 추가 · 그대로 둘 정책',
+      q: '로컬 사용자 shiftop이 시스템 시간을 바꿀 수 있게 하십시오. 시스템 시간 변경의 기존 계정은 그대로 둡니다. 파일 및 디렉터리 백업 권한은 Administrators와 Backup Operators만 갖게 합니다.',
+      given: [['시스템 시간 변경', 'Administrators, LOCAL SERVICE, shiftop'], ['파일 및 디렉터리 백업', 'Administrators, Backup Operators'], ['대상 사용자', 'shiftop (이미 있음)']],
+      setup: function (st) { M.createUser(st, { name: 'shiftop', pw: 'Shf#2026g', mustChange: false }); },
+      steps: [OPEN_RIGHTS,
+        '「시스템 시간 변경」을 두 번 누릅니다. 목록의 Administrators와 LOCAL SERVICE는 그대로 둡니다.',
+        '「사용자 또는 그룹 추가...」를 누르고 shiftop을 입력한 뒤 「이름 확인」 「확인」을 차례로 누릅니다. 속성 창도 「확인」으로 닫습니다.',
+        '「파일 및 디렉터리 백업」의 「보안 설정」 열은 처음부터 Administrators, Backup Operators입니다. 문제와 같으므로 바꾸지 않습니다. 그룹을 제거하면 조건과 달라집니다.'],
+      checks: [right('systime', ['Administrators', 'LOCAL SERVICE', 'shiftop']), right('backup', ['Administrators', 'Backup Operators'])],
+      solve: function (st) { return M.rightsSet(st, 'systime', ['Administrators', 'LOCAL SERVICE', 'shiftop']); },
+    },
+    {
+      id: 'sec-9', type: 'sec', title: '사용자 권한 할당: 로컬 로그온 거부 · 원격 데스크톱',
+      q: 'Guests 그룹은 이 서버에 로컬로 로그온하지 못하게 하고, 원격 데스크톱 서비스를 통한 로그온은 Administrators 그룹만 허용하십시오.',
+      given: [['로컬 로그온 거부', 'Guests'], ['원격 데스크톱 서비스를 통한 로그온 허용', 'Administrators']],
+      steps: [OPEN_RIGHTS,
+        '「로컬 로그온 거부」는 「로컬 로그온 허용」과 다른 정책입니다. 이름의 끝(거부·허용)을 확인하고 「로컬 로그온 거부」를 두 번 누릅니다.',
+        '「사용자 또는 그룹 추가...」로 Guests를 추가합니다. 사용자 Guest가 아니라 그룹 Guests입니다. 「확인」을 누릅니다.',
+        '「원격 데스크톱 서비스를 통한 로그온 허용」을 두 번 눌러 Remote Desktop Users를 제거하고 「확인」을 누릅니다.'],
+      checks: [right('denyLocal', ['Guests']), right('rdp', ['Administrators']), right('local', ['Administrators', 'Backup Operators', 'Users'])],
+      solve: function (st) { M.rightsSet(st, 'denyLocal', ['Guests']); return M.rightsSet(st, 'rdp', ['Administrators']); },
     },
 
     /* ===================== 3. DHCP ===================== */
