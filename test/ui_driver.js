@@ -1,5 +1,5 @@
 /* 화면 조작 시험(브라우저에서 실행): 모든 과제를 화면 조작만으로 풀고 채점한다.
- * 마우스 누르기·두 번 누르기·오른쪽 단추 메뉴, 입력 칸에 글자 넣기(input 이벤트)만 쓰고 모델 함수는 부르지 않는다.
+ * 마우스 누르기·두 번 누르기·오른쪽 버튼 메뉴, 입력 칸에 글자 넣기(input 이벤트)만 쓰고 모델 함수는 부르지 않는다.
  * 쓰는 법(로컬 서버에서 연 index.html의 개발자 도구 콘솔 또는 자동화 도구):
  *   eval(await (await fetch('test/ui_driver.js', {cache: 'reload'})).text());
  *   await __UI.runAll();          // 과제마다 [id, 통과 수/전체, 오류]
@@ -50,8 +50,8 @@
   async function press(label, root) {
     const d = root || top();
     const b = [...d.querySelectorAll('button')].find(x => x.textContent.trim() === label);
-    if (!b) fail('단추 없음: ' + label + ' @' + titleOf(d));
-    if (b.disabled) fail('단추 비활성: ' + label);
+    if (!b) fail('버튼 없음: ' + label + ' @' + titleOf(d));
+    if (b.disabled) fail('버튼 비활성: ' + label);
     b.click(); await wait(80); await checkMsg();
   }
   async function set(label, value, root) {
@@ -70,7 +70,7 @@
   }
   async function radio(label, root) {
     const l = [...(root || top() || win()).querySelectorAll('label.radio')].find(x => x.textContent.trim() === label);
-    if (!l) fail('선택 단추 없음: ' + label);
+    if (!l) fail('선택 버튼 없음: ' + label);
     l.querySelector('input').click(); await wait(20);
   }
   async function tick(label, on, root) {                  // 확인란을 원하는 상태로
@@ -94,7 +94,7 @@
   async function centerRow(text) { await click(lvRow(text)); }
   async function yes() { const d = top(); if (!d || !d.classList.contains('msgdlg')) fail('확인 창이 뜨지 않음'); const b = [...d.querySelectorAll('button')].find(x => x.textContent.trim() === '예'); b.click(); await wait(80); }
   async function tab(label) { await press(label); }
-  async function addIp(value) {             // 마법사의 IP 목록(추가 단추)
+  async function addIp(value) {             // 마법사의 IP 목록(추가 버튼)
     const list = top().querySelector('.iplist');
     const box = list.querySelector('.ipbox');
     box.parts.forEach(p => { p.value = ''; });
@@ -134,7 +134,7 @@
   }
   async function newScope(w) {
     await open('dhcp');
-    await rclick(row('IPv4'));                // 선택하지 않고 오른쪽 단추: 새 범위가 비활성이어야 한다
+    await rclick(row('IPv4'));                // 선택하지 않고 오른쪽 버튼: 새 범위가 비활성이어야 한다
     const b = [...document.querySelectorAll('.menu .mi')].find(x => x.querySelector('.ml').textContent === '새 범위');
     if (!b || !b.disabled) fail('IPv4를 선택하지 않았는데 새 범위가 활성');
     WS.ui.closeMenu();

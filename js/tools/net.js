@@ -42,7 +42,7 @@
         grid.appendChild(tile);
       });
       el.appendChild(grid);
-      el.appendChild(h('p', { class: 'tool-hint' }, '연결을 마우스 오른쪽 단추로 누르면 메뉴가 열립니다. 두 번 누르면 상태 창이 열립니다.'));
+      el.appendChild(h('p', { class: 'tool-hint' }, '연결을 마우스 오른쪽 버튼으로 누르면 메뉴가 열립니다. 두 번 누르면 상태 창이 열립니다.'));
       function mark() { [...grid.children].forEach((t, k) => { t.classList.toggle('sel', k === sel); t.setAttribute('aria-selected', k === sel ? 'true' : 'false'); }); }
     }
 
@@ -102,7 +102,7 @@
           const cb = h('input', { type: 'checkbox', checked: it.on, 'aria-label': it.label + ' 사용' });
           cb.addEventListener('change', () => { it.on = cb.checked; });
           const row = h('div', { class: 'irow' + (it.id === cur ? ' sel' : ''), role: 'option', tabindex: it.id === cur ? 0 : -1, 'aria-selected': it.id === cur ? 'true' : 'false', 'data-id': it.id }, cb, h('span', {}, it.label));
-          row.addEventListener('mousedown', e => { if (e.target !== cb) { cur = it.id; drawList(); } });
+          row.addEventListener('mousedown', e => { if (e.target !== cb) choose(it.id); });   // 다시 그리지 않고 선택만 바꿔야 두 번 누르기가 살아 있다
           row.addEventListener('dblclick', e => { if (e.target !== cb) openItem(); });
           row.addEventListener('keydown', e => {
             if (e.key === ' ' && e.target !== cb) { e.preventDefault(); cb.click(); }   // Enter는 대화상자의 「확인」으로 간다(Windows와 같음)
@@ -114,6 +114,12 @@
           });
           list.appendChild(row);
         });
+        desc.textContent = ITEM_DESC[cur] || '';
+        btnProp.disabled = !(cur === 'v4' || cur === 'v6');
+      }
+      function choose(id) {
+        cur = id;
+        list.querySelectorAll('.irow').forEach(r => { const on = r.dataset.id === id; r.classList.toggle('sel', on); r.setAttribute('aria-selected', on ? 'true' : 'false'); r.tabIndex = on ? 0 : -1; });
         desc.textContent = ITEM_DESC[cur] || '';
         btnProp.disabled = !(cur === 'v4' || cur === 'v6');
       }

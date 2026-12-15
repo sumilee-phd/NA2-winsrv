@@ -41,9 +41,17 @@
       h('h2', { class: 'tag' }, '사용 방법'),
       h('ol', {},
         h('li', {}, '과제를 고르면 왼쪽에 문제와 조건, 오른쪽에 서버 화면이 열립니다. 시험장 방식이면 해당 설정 창이 바로 열립니다.'),
-        h('li', {}, '메뉴는 마우스 오른쪽 단추로 엽니다. 트리에서 항목을 먼저 왼쪽 단추로 선택해야 켜지는 메뉴가 있습니다.'),
+        h('li', {}, '「따라 하기」는 누를 곳에 주황 테두리를 치고 입력할 값을 보여 줍니다. 그대로 따라 하면 다음 단계로 넘어갑니다.'),
+        h('li', {}, '메뉴는 마우스 오른쪽 버튼으로 엽니다. 트리에서 항목을 먼저 왼쪽 버튼으로 선택해야 켜지는 메뉴가 있습니다.'),
         h('li', {}, '「채점」을 누르면 조건과 현재 설정값을 항목별로 대조합니다. 틀린 항목을 고친 뒤 다시 채점할 수 있습니다.'),
         h('li', {}, '「실전 세트」는 8유형에서 1문항씩 40분 안에 풀고 마지막에 한꺼번에 채점합니다. 시험 전 마무리 연습에 씁니다.')));
+    const day = h('section', { class: 'box dayplan' },
+      h('h2', { class: 'tag green' }, '하루 완성 순서'),
+      h('ol', {},
+        h('li', {}, h('b', {}, '따라 하기'), ' 8유형마다 첫 과제를 「따라 하기」로 끝까지 따라 합니다. 메뉴 위치와 입력 칸을 손에 익힙니다.'),
+        h('li', {}, h('b', {}, '혼자 하기'), ' 같은 과제를 「시작」으로 안내 없이 다시 풀고 채점합니다. 통과할 때까지 반복합니다.'),
+        h('li', {}, h('b', {}, '나머지 과제'), ' 유형마다 남은 과제를 혼자 풉니다. 막히면 그 과제만 「따라 하기」로 확인합니다.'),
+        h('li', {}, h('b', {}, '실전 세트'), ' 8문항을 40분 안에 풀고, 틀린 유형으로 돌아가 다시 풉니다.')));
     const examCb = h('input', { type: 'checkbox', checked: store.exam });
     examCb.addEventListener('change', () => { store.exam = examCb.checked; persist(); });
     const opts = h('div', { class: 'fsrow' }, h('span', {}, '작업 화면 글자 크기'), fsControl(),
@@ -62,10 +70,12 @@
           const r = store.tasks[t.id] || {};
           const status = r.best ? (r.best.passed === r.best.total ? h('span', { class: 'chip ok' }, '통과') : h('span', { class: 'chip' }, '최고 ' + r.best.passed + '/' + r.best.total)) : null;
           const going = r.st ? h('span', { class: 'chip going' }, '진행 중 ' + fmtTime(r.sec || 0)) : null;
+          const guided = r.guided ? h('span', { class: 'chip ok' }, '따라 하기 완료') : null;
           return h('li', {},
             h('span', { class: 'tno' }, taskNo(t)),
             h('div', { class: 'tmain' }, h('b', {}, t.title), h('span', { class: 'tq' }, t.q)),
-            h('div', { class: 'tact' }, status, going,
+            h('div', { class: 'tact' }, guided, status, going,
+              WS.guide.has(t.id) ? h('button', { type: 'button', class: 'btn guidebtn', onclick: () => startTask(t, false, { guide: true }) }, '따라 하기') : null,
               r.st ? h('button', { type: 'button', class: 'btn primary', onclick: () => startTask(t, true) }, '이어서 하기') : null,
               h('button', { type: 'button', class: 'btn' + (r.st ? '' : ' primary'), onclick: () => startTask(t, false) }, r.st ? '처음부터' : '시작')));
         })));
@@ -75,7 +85,7 @@
       h('p', {}, '채점은 이 연습기의 기준이라 실제 시험 채점과 다를 수 있습니다. 시험 전 마지막 연습은 협회 자료실의 공식 연습 프로그램으로 합니다. 과제의 주소와 이름은 모두 연습용으로 새로 정한 값입니다.'),
       h('p', {}, h('button', { type: 'button', class: 'linkbtn', onclick: clearAll }, '연습 기록 모두 지우기')),
       h('p', {}, 'ICT폴리텍대학 · 이수미 교수'));
-    app.append(band, h('main', { class: 'home-in' }, guide, opts, setBox, ...sections), foot);
+    app.append(band, h('main', { class: 'home-in' }, guide, day, opts, setBox, ...sections), foot);
   }
   function clearAll() {
     msg({ title: '연습 기록', icon: 'q', text: '이 기기에 저장한 모든 과제의 진행 상태, 채점 기록, 실전 세트를 지우시겠습니까?', buttons: ['예', '아니요'], def: 1 })
@@ -91,16 +101,27 @@
   }
 
   /* ---------------------------------------------------------- 과제 화면 */
-  function startTask(task, resume) {
+  /* 따라 하기는 늘 처음 상태에서 시작하고 아무것도 저장하지 않는다. 혼자 하던 과제의 진행 상태는 그대로 남는다. */
+  function startTask(task, resume, opt) {
     stopTask();
+    const guide = !!(opt && opt.guide) && WS.guide.has(task.id);
     const r = rec(task.id);
-    const st = M.upgrade(resume && r.st ? r.st : T.fresh(task));
-    if (!resume) { r.st = st; r.sec = 0; persist(); }
-    openScreen(task, st, { sec: resume ? (r.sec || 0) : 0 });
+    const st = M.upgrade(!guide && resume && r.st ? r.st : T.fresh(task));
+    if (!resume && !guide) { r.st = st; r.sec = 0; persist(); }
+    openScreen(task, st, { sec: resume && !guide ? (r.sec || 0) : 0, guide });
+  }
+  function freshStart(task, guide) {
+    stopTask();
+    if (!guide) { const r = rec(task.id); delete r.st; r.sec = 0; persist(); }
+    startTask(task, false, { guide });
+  }
+  function askGuide() {
+    msg({ title: '따라 하기', icon: 'q', text: '처음 상태의 새 화면에서 안내를 따라 하시겠습니까? 따라 하는 동안 바꾼 설정은 저장하지 않으며, 지금까지 혼자 한 설정은 그대로 남습니다.', buttons: ['예', '아니요'], def: 0 })
+      .then(b => { if (b === '예') freshStart(S.task, true); });
   }
   function openScreen(task, st, o) {
     const set = !!o.set;
-    S = { task, st, sec: o.sec || 0, open: new Map(), active: null, timer: null, set };
+    S = { task, st, sec: o.sec || 0, open: new Map(), active: null, timer: null, set, guide: !!o.guide };
     document.title = (set ? '실전 세트 ' + (store.set.idx + 1) + '/' + store.set.ids.length : taskNo(task)) + ' ' + task.title + ' · 윈도우 서버 설정 연습';
     app.className = 'task';
     app.innerHTML = '';
@@ -123,11 +144,12 @@
         h('span', { class: 'tchip' }, taskNo(task) + ' ' + typeOf(task.type).name),
         h('h1', { class: 'ttitle' }, task.title),
         h('span', { class: 'grow' }),
-        clock, fsControl(), stepsBtn,
+        clock, fsControl(), o.guide ? null : stepsBtn,
+        !o.guide && WS.guide.has(task.id) ? h('button', { type: 'button', class: 'btn guidebtn', onclick: askGuide }, '따라 하기') : null,
         h('button', { type: 'button', class: 'btn', onclick: resetTask }, '처음부터'),
         h('button', { type: 'button', class: 'btn primary big', onclick: showGrade }, '채점'));
     }
-    const steps = h('section', { class: 'box steps', hidden: set || !store.steps },
+    const steps = h('section', { class: 'box steps', hidden: set || o.guide || !store.steps },
       h('h2', { class: 'tag gray' }, '작업 순서'),
       h('ol', {}, task.steps.map(s => h('li', {}, s))));
     stepsBtn.addEventListener('click', () => {
@@ -136,8 +158,10 @@
       stepsBtn.textContent = store.steps ? '작업 순서 닫기' : '작업 순서 보기';
       stepsBtn.setAttribute('aria-pressed', String(store.steps));
     });
+    const gbox = h('section', { class: 'box gbox', hidden: !o.guide, 'aria-label': '따라 하기' });
     const pane = h('aside', { class: 'taskpane', 'aria-label': '문제' },
       h('section', { class: 'box q' }, h('h2', { class: 'tag' }, set ? '문제 ' + (store.set.idx + 1) : '문제'), h('p', { class: 'qtext' }, task.q)),
+      gbox,
       h('section', { class: 'box' }, h('h2', { class: 'tag' }, '조건'),
         h('table', { class: 'given' }, h('tbody', {}, task.given.map(g => h('tr', {}, h('th', { scope: 'row' }, g[0]), h('td', {}, g[1])))))),
       steps,
@@ -158,6 +182,14 @@
     S.timer = setInterval(tick, 1000);
     renderTaskbar();
     if (set || store.exam) openTool(typeOf(task.type).tool);
+    if (o.guide) {
+      WS.guide.attach(task, gbox, {
+        onFinish: () => { const g = T.grade(S.task, S.st); if (g.pass) { rec(S.task.id).guided = Date.now(); persist(); } return g.pass; },
+        onAlone: () => freshStart(S.task, false),
+        onRestart: () => freshStart(S.task, true),
+        onOff: () => { WS.guide.detach(); S.guide = false; gbox.hidden = true; steps.hidden = false; ctx.commit(); },
+      });
+    }
   }
   function tick() {
     if (document.hidden || !S) return;
@@ -175,13 +207,14 @@
   function stopTask() {
     if (!S) return;
     clearInterval(S.timer);
-    if (S.set) saveSet(); else { rec(S.task.id).sec = S.sec; persist(); }
+    WS.guide.detach();
+    if (S.set) saveSet(); else if (!S.guide) { rec(S.task.id).sec = S.sec; persist(); }
     closeMenu();
     S = null;
   }
   function resetTask() {
     msg({ title: '처음부터', icon: 'q', text: '이 과제의 설정을 처음 상태로 되돌리고 시간을 0으로 맞추시겠습니까?', buttons: ['예', '아니요'], def: 1 })
-      .then(b => { if (b === '예') { const t = S.task; stopTask(); const r = rec(t.id); delete r.st; r.sec = 0; persist(); startTask(t, false); } });
+      .then(b => { if (b === '예') freshStart(S.task, S.guide); });   // 따라 하기 중이면 따라 하기를 처음부터
   }
 
   const ctx = {
@@ -189,7 +222,7 @@
     commit: () => {
       if (!S) return;
       if (S.set) { store.set.states[S.task.id] = S.st; persist(); }
-      else { const r = rec(S.task.id); r.st = S.st; r.sec = S.sec; persist(); }
+      else if (!S.guide) { const r = rec(S.task.id); r.st = S.st; r.sec = S.sec; persist(); }
       S.open.forEach(o => o.inst.render());
     },
   };
@@ -244,9 +277,11 @@
   function showGrade() {
     const g = T.grade(S.task, S.st);
     const r = rec(S.task.id);
-    r.last = { passed: g.passed, total: g.total, at: Date.now() };
-    if (!r.best || g.passed > r.best.passed) r.best = { passed: g.passed, total: g.total };
-    persist();
+    if (!S.guide) {                       // 따라 하기 중 채점은 「따라 하기 완료」로만 남기고 혼자 푼 기록(통과·최고)에는 넣지 않는다
+      r.last = { passed: g.passed, total: g.total, at: Date.now() };
+      if (!r.best || g.passed > r.best.passed) r.best = { passed: g.passed, total: g.total };
+      persist();
+    }
     const idx = T.TASKS.indexOf(S.task), nextTask = T.TASKS[idx + 1];
     const head = h('div', { class: 'ghead ' + (g.pass ? 'pass' : 'fail') },
       h('b', { class: 'gscore' }, g.passed + ' / ' + g.total),
@@ -319,13 +354,14 @@
     dialog({ title: '실전 세트 채점 결과', width: 60, cls: 'gradedlg', body: h('div', {}, head, table, detail),
       buttons: [{ label: '과제 목록', primary: true, onClick: () => { setTimeout(home, 0); } }], onClose: () => { if (!S) home(); } });
   }
-  function stopTaskQuiet() { if (S) { clearInterval(S.timer); closeMenu(); S = null; } }
+  function stopTaskQuiet() { if (S) { clearInterval(S.timer); WS.guide.detach(); closeMenu(); S = null; } }
 
   /* ---------------------------------------------------------- 시작 */
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
-  addEventListener('beforeunload', () => { if (S) { if (S.set) saveSet(); else { rec(S.task.id).sec = S.sec; persist(); } } });
-  WS.app = { home, startTask, openTool: id => openTool(id), state: () => S, grade: () => S && T.grade(S.task, S.st), pending: hasPending, newSet, finishSet };
-  const q = new URLSearchParams(location.search).get('task');
-  const qt = q && T.byId(q);
-  if (qt) startTask(qt, !!rec(qt.id).st); else home();
+  addEventListener('beforeunload', () => { if (S) { if (S.set) saveSet(); else if (!S.guide) { rec(S.task.id).sec = S.sec; persist(); } } });
+  WS.app = { home, startTask, freshStart, openTool: id => openTool(id), state: () => S, grade: () => S && T.grade(S.task, S.st), pending: hasPending, newSet, finishSet };
+  const qs = new URLSearchParams(location.search);
+  const qt = qs.get('task') && T.byId(qs.get('task'));
+  if (qt && qs.get('guide') === '1') startTask(qt, false, { guide: true });   // 학습센터의 하루 완성 코스에서 바로 따라 하기로 연다
+  else if (qt) startTask(qt, !!rec(qt.id).st); else home();
 })(window);

@@ -81,7 +81,7 @@
       center.innerHTML = ''; actions.innerHTML = '';
       if (ui.sel === 'srv') {
         center.appendChild(h('div', { class: 'iis-head' }, icon('server', 'big'), h('h3', {}, st.server + ' 홈')));
-        center.appendChild(TK.info(null, '서버 수준 기능은 이 연습에서 다루지 않습니다.', '왼쪽 「사이트」를 마우스 오른쪽 단추로 누르면 「웹 사이트 추가」와 「FTP 사이트 추가」가 있습니다.'));
+        center.appendChild(TK.info(null, '서버 수준 기능은 이 연습에서 다루지 않습니다.', '왼쪽 「사이트」를 마우스 오른쪽 버튼으로 누르면 「웹 사이트 추가」와 「FTP 사이트 추가」가 있습니다.'));
         act('작업', [{ label: '관리: 다시 시작', out: true }, { label: '시작', out: true }, { label: '중지', out: true }]);
         return;
       }

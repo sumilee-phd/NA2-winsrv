@@ -8,7 +8,7 @@
   const WS = G.WS, M = G.WSModel;
   const { h, icon, menu, dialog, msg, toast, ipBox, spin, textIn, radio, group, tabs, tree, listView, field } = WS.ui;
   const TK = WS.toolkit;
-  const NEED_SEL = '트리에서 IPv4를 먼저 왼쪽 단추로 선택한 뒤 다시 엽니다.';
+  const NEED_SEL = '트리에서 IPv4를 먼저 왼쪽 버튼으로 선택한 뒤 다시 엽니다.';
 
   function create(ctx) {
     const ui = { sel: 'srv', open: new Set(['root', 'srv', 'v4']), row: null };
@@ -58,7 +58,7 @@
       if (id === 'root') right = TK.info('DHCP', 'DHCP 서버는 네트워크의 컴퓨터에 IP 주소와 구성 옵션을 자동으로 나눠 줍니다. 서버 아래 IPv4에서 범위를 관리합니다.');
       else if (id === 'srv') right = listView([{ label: '내용' }], [{ key: 'v4', cells: ['IPv4'] }, { key: 'v6', cells: ['IPv6'] }], null, {});
       else if (id === 'v4') {
-        if (!st.dhcp.scopes.length) right = TK.info('범위 추가', '범위는 클라이언트 컴퓨터에 임대할 IP 주소의 집합입니다. 서버가 주소를 나눠 주려면 범위를 하나 이상 만들어야 합니다.', '새 범위를 만들려면 IPv4를 선택한 상태에서 「동작」 메뉴나 IPv4의 오른쪽 단추 메뉴에서 「새 범위」를 고릅니다.');
+        if (!st.dhcp.scopes.length) right = TK.info('범위 추가', '범위는 클라이언트 컴퓨터에 임대할 IP 주소의 집합입니다. 서버가 주소를 나눠 주려면 범위를 하나 이상 만들어야 합니다.', '새 범위를 만들려면 IPv4를 선택한 상태에서 「동작」 메뉴나 IPv4의 오른쪽 버튼 메뉴에서 「새 범위」를 고릅니다.');
         else right = listView([{ label: 'IPv4 내용', w: '50%' }, { label: '상태', w: '18%' }, { label: '설명' }],
           st.dhcp.scopes.map((s, i) => ({ key: i, cells: [h('span', { class: 'cellic' }, icon('folder'), M.scopeLabel(s)), s.active ? '활성' : h('b', { class: 'inact' }, '비활성'), s.desc] })), null,
           { dbl: i => { ui.sel = 'sc:' + i; ui.open.add('sc:' + i); render(); }, context: (i, at) => menu(at, scopeMenu(i)) });
@@ -79,7 +79,7 @@
         if (o.dns.length) rows.push({ key: '006', cells: ['006 DNS 서버', '표준', o.dns.join(', ')] });
         if (o.domain) rows.push({ key: '015', cells: ['015 DNS 도메인 이름', '표준', o.domain] });
         right = listView([{ label: '옵션 이름', w: '34%' }, { label: '공급업체', w: '16%' }, { label: '값' }], rows, null, { context: (k, at) => menu(at, optMenu(p.i)) },
-          '구성한 범위 옵션이 없습니다. 「범위 옵션」의 오른쪽 단추 메뉴에서 「옵션 구성」을 고릅니다.');
+          '구성한 범위 옵션이 없습니다. 「범위 옵션」의 오른쪽 버튼 메뉴에서 「옵션 구성」을 고릅니다.');
       } else right = TK.OUT_NODE();
       rhost.appendChild(right);
     }

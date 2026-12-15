@@ -1,5 +1,5 @@
 /* 윈도우 서버 설정 연습
- * 색과 느낌: Windows Server 관리 창(파랑 제목 표시줄, 은색 대화상자, 흰 탭 페이지, 회색 단추, 하늘색 선택 표시)
+ * 색과 느낌: Windows Server 관리 창(파랑 제목 표시줄, 은색 대화상자, 흰 탭 페이지, 회색 버튼, 하늘색 선택 표시)
  * 가독성: 작업 영역·대화상자·메뉴 글자 크기는 --fs(16~26px, 기본 18 또는 20)를 따르고 모든 치수는 em.
  *         12px 이하 글자는 쓰지 않고, 키보드 초점은 파랑 테두리로 또렷하게 보인다.
  * Microsoft 아이콘·로고 그림은 쓰지 않는다(아이콘은 ui.js에서 단순 도형으로 새로 그림).
@@ -44,7 +44,7 @@ button:disabled { cursor: default; }
 .num, .clock, .gscore, .fsval, .ipbox input, .spin-in, .mono, .given td { font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
 
-/* ---------- 공통 단추(Windows 단추 모양) ---------- */
+/* ---------- 공통 버튼(Windows 버튼 모양) ---------- */
 .btn, .db {
   display: inline-flex; align-items: center; justify-content: center; gap: .35em;
   min-height: 2.1em; padding: .1em 1em; border: 1px solid var(--btn-edge); border-radius: 0;
@@ -196,7 +196,7 @@ h1 .hl { display: inline-block; background: #FFFFFF; color: var(--title); paddin
 .ad-t { display: flex; flex-direction: column; line-height: 1.35; }
 .ad-t .sub { color: var(--sub); }
 
-/* ---------- 오른쪽 단추 메뉴 ---------- */
+/* ---------- 오른쪽 버튼 메뉴 ---------- */
 .menu { position: fixed; z-index: 2000; min-width: 15em; max-width: 28em; padding: .2em; background: #F2F2F2; border: 1px solid #CCCCCC; box-shadow: 2px 3px 8px rgba(0, 0, 0, .3); font-family: var(--win-font); font-size: var(--fs); }
 .mi { display: flex; align-items: center; gap: .6em; width: 100%; text-align: left; border: 1px solid transparent; background: transparent; padding: .2em .9em .2em 1.8em; }
 .mi .ml { flex: 1 1 auto; }
@@ -260,7 +260,7 @@ h1 .hl { display: inline-block; background: #FFFFFF; color: var(--title); paddin
 .spin { display: inline-flex; align-items: stretch; }
 .spin .spin-in { text-align: right; }
 .spin-bs { display: inline-flex; flex-direction: column; }
-/* 단추 글자는 .6em, 높이는 입력 칸(1.9em)의 절반 = 1.9 / .6 / 2 */
+/* 버튼 글자는 .6em, 높이는 입력 칸(1.9em)의 절반 = 1.9 / .6 / 2 */
 .spin-b { font-size: .6em; height: 1.583em; width: 2.4em; border: 1px solid var(--edge); border-left: 0; background: var(--face); color: #333333; line-height: 1; padding: 0; display: grid; place-items: center; }
 .spin-b:hover:not(:disabled) { background: #E5F1FB; }
 .spin-b:first-child { border-bottom-width: 0; }
@@ -309,7 +309,7 @@ h1 .hl { display: inline-block; background: #FFFFFF; color: var(--title); paddin
 .explain h4 { margin: .1em 0 .4em; font-size: 1.05em; }
 .explain p { margin: .35em 0; }
 
-/* DHCP · DNS 마법사: 흰 머리 띠 + 은색 본문 + 단추 위 구분선 */
+/* DHCP · DNS 마법사: 흰 머리 띠 + 은색 본문 + 버튼 위 구분선 */
 .wizdlg .dlg-body { min-height: min(24em, calc(100vh - 9em)); }
 .wizdlg .dlg-foot { border-top: 1px solid var(--frame); padding-top: .65em; }
 .wiz-head { margin: -.7em -1em .7em; padding: .6em 1.2em .6em; border-bottom: 1px solid var(--frame); background: #FFFFFF; }
@@ -417,7 +417,7 @@ h1 .hl { display: inline-block; background: #FFFFFF; color: var(--title); paddin
 /* ---------- 컴퓨터 관리 ---------- */
 .newuser hr, .dpane hr { border: 0; border-top: 1px solid var(--line); margin: .5em 0; }
 .newuser .flab { min-width: 8em; }
-/* 사용자·그룹 선택: 표제는 한 줄을 차지하고 입력 칸은 그 아래 줄에 둔다(앞 줄 단추 뒤로 흘러 나오지 않게) */
+/* 사용자·그룹 선택: 표제는 한 줄을 차지하고 입력 칸은 그 아래 줄에 둔다(앞 줄 버튼 뒤로 흘러 나오지 않게) */
 .objsel .flab { display: block; }
 .lv td .mtag { margin-left: .5em; }
 
@@ -447,3 +447,34 @@ h1 .hl { display: inline-block; background: #FFFFFF; color: var(--title); paddin
 .tact.left { justify-content: flex-start; }
 .homecheck { margin-left: 1.2em; font-weight: 600; font-size: 16px; }
 .svc-list td:nth-child(n+3) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+
+/* ---------------------------------------------------------- 따라 하기(js/guide.js) */
+.tag.green { background: #0E6B3A; }
+.btn.guidebtn { border-color: #C25E00; color: #7A3A00; font-weight: 700; }
+.btn.guidebtn:hover:not(:disabled) { background: #FFF1E0; border-color: #C25E00; }
+.dayplan ol { margin: 0; padding-left: 1.3em; }
+.dayplan li { margin: .25em 0; }
+.dayplan li b { margin-right: .3em; }
+.gbox { border-color: #0E6B3A; }
+.gd-head { display: flex; align-items: center; gap: 10px; margin-bottom: .4em; }
+.gd-head progress { flex: 1; height: .7em; accent-color: #0E6B3A; }
+.gd-now { margin: .2em 0; font-size: 1.12em; font-weight: 800; line-height: 1.45; }
+.gd-now.done { color: #0E6B3A; }
+.gd-valline { margin: .3em 0; }
+.gd-val { display: inline-block; padding: .05em .45em; border: 2px solid #C25E00; background: #FFF4CE; color: #1A1A1A; font-family: Consolas, "Malgun Gothic", monospace; font-weight: 800; font-size: 1.1em; word-break: break-all; }
+.gd-why { margin: .3em 0; padding: .3em .6em; background: #E8F3EC; border-left: 4px solid #0E6B3A; font-size: .95em; }
+.gd-note { margin: .3em 0; padding: .3em .6em; background: var(--warn-t); border-left: 4px solid #8A6100; font-size: .95em; }
+.gd-help { margin: .3em 0 .5em; color: var(--sub); }
+.gd-list { max-height: 15em; overflow: auto; margin: 0 0 .6em; padding: .3em .3em .3em 2em; border: 1px solid var(--line); background: #FAFAFA; }
+.gd-list li { margin: .1em 0; color: var(--sub); }
+.gd-list li.done { color: #0E6B3A; }
+.gd-list li.done::marker { content: "✓ "; }
+.gd-list li.now { color: var(--text); font-weight: 800; background: #FFF4CE; }
+.gd-ring { position: fixed; z-index: 2600; pointer-events: none; border: 3px solid #E86A00; border-radius: 4px; box-shadow: 0 0 0 3px rgba(232, 106, 0, .25); animation: gd-pulse 1.2s ease-in-out infinite; }
+.gd-tip { position: fixed; z-index: 2601; pointer-events: none; max-width: 26em; padding: .3em .6em; background: #E86A00; color: #FFFFFF; font-family: var(--shell-font); font-size: max(16px, calc(var(--fs) - 1px)); line-height: 1.4; box-shadow: 0 3px 10px rgba(0, 0, 0, .3); border-radius: 4px; }
+.gd-tip .gd-verb { display: block; font-weight: 800; }
+.gd-tip .gd-act { display: block; opacity: .95; }
+.gd-tip .gd-val { margin-top: .2em; border-color: #FFFFFF; }
+.gd-ring[hidden], .gd-tip[hidden] { display: none; }
+@keyframes gd-pulse { 50% { box-shadow: 0 0 0 7px rgba(232, 106, 0, .12); } }
+@media (prefers-reduced-motion: reduce) { .gd-ring { animation: none; } }

@@ -248,11 +248,11 @@
 
   /* ---------------------------------------------------------- 과제 */
   var L1 = '로컬 영역 연결', L2 = '로컬 영역 연결 2';
-  var OPEN_NET = '바탕의 「네트워크 연결」을 엽니다. 대상 연결을 마우스 오른쪽 단추로 누르고 「속성」을 고릅니다.';
+  var OPEN_NET = '바탕의 「네트워크 연결」을 엽니다. 대상 연결을 마우스 오른쪽 버튼으로 누르고 「속성」을 고릅니다.';
   var OPEN_V4 = '목록에서 「Internet Protocol Version 4 (TCP/IPv4)」를 선택하고 「속성」을 누릅니다(항목을 두 번 눌러도 열립니다).';
   var OPEN_SEC = '바탕의 「로컬 보안 정책」을 엽니다. 왼쪽 트리에서 「계정 정책」 아래의 정책 폴더를 선택합니다.';
   var OPEN_RIGHTS = '바탕의 「로컬 보안 정책」을 엽니다. 「로컬 정책」 > 「사용자 권한 할당」을 선택합니다. 오른쪽 목록의 「보안 설정」 열에 정책마다 권한을 가진 계정과 그룹이 나옵니다.';
-  var OPEN_DHCP = '바탕의 「DHCP」를 엽니다. 트리에서 서버 아래 「IPv4」를 먼저 왼쪽 단추로 선택한 뒤 마우스 오른쪽 단추로 누르고 「새 범위」를 고릅니다.';
+  var OPEN_DHCP = '바탕의 「DHCP」를 엽니다. 트리에서 서버 아래 「IPv4」를 먼저 왼쪽 버튼으로 선택한 뒤 마우스 오른쪽 버튼으로 누르고 「새 범위」를 고릅니다.';
   var OPEN_DNS = '바탕의 「DNS 관리자」를 엽니다. 트리에서 서버 아래 「정방향 조회 영역」을 펼칩니다.';
   var OPEN_IIS = '바탕의 「IIS 관리자」를 엽니다. 왼쪽 연결 트리에서 서버 아래 「사이트」를 펼칩니다.';
   var OPEN_USERS = '바탕의 「컴퓨터 관리」를 엽니다. 「시스템 도구」 > 「로컬 사용자 및 그룹」을 펼칩니다.';
@@ -289,7 +289,7 @@
       q: '서버에는 연결이 두 개 있습니다. 「로컬 영역 연결 2」에만 다음 설정을 지정하십시오. 「로컬 영역 연결」은 자동으로 받기 상태를 그대로 둡니다.',
       given: [['대상 연결', '로컬 영역 연결 2'], ['IP 주소 / 접두 길이', '192.168.205.9 / 28'], ['기본 게이트웨이', '192.168.205.1'], ['기본 설정 DNS 서버', '192.168.205.2']],
       setup: function (st) { st.net.adapters.push(M.adapter(L2)); },
-      steps: ['바탕의 「네트워크 연결」을 엽니다. 연결 두 개 가운데 「로컬 영역 연결 2」를 마우스 오른쪽 단추로 누르고 「속성」을 고릅니다.', OPEN_V4,
+      steps: ['바탕의 「네트워크 연결」을 엽니다. 연결 두 개 가운데 「로컬 영역 연결 2」를 마우스 오른쪽 버튼으로 누르고 「속성」을 고릅니다.', OPEN_V4,
         '/28의 서브넷 마스크는 255.255.255.240입니다(마지막 옥텟 11110000).',
         '값을 입력하고 「확인」을 누릅니다. 「로컬 영역 연결」은 열지 않습니다.'],
       checks: [netMode(L2, true), netField(L2, 'ip', '192.168.205.9'), netField(L2, 'mask', '255.255.255.240'),
@@ -327,9 +327,9 @@
       given: [['최소 암호 길이', '8문자'], ['최근 암호 기억', '5개'], ['암호는 복잡성을 만족해야 함', '사용']],
       setup: function (st) { st.sec.complexity = false; },
       steps: [OPEN_SEC + ' 이 과제는 「암호 정책」입니다.',
-        '오른쪽 목록에서 정책을 두 번 누르거나, 선택한 뒤 마우스 오른쪽 단추 > 「속성」을 고릅니다.',
+        '오른쪽 목록에서 정책을 두 번 누르거나, 선택한 뒤 마우스 오른쪽 버튼 > 「속성」을 고릅니다.',
         '숫자 칸에 값을 입력하고 「확인」을 누릅니다. 목록의 「보안 설정」 열이 바뀌었는지 봅니다.',
-        '「암호는 복잡성을 만족해야 함」은 Windows Server 기본값이 「사용」이지만 이 과제에서는 「사용 안 함」으로 바뀌어 있습니다. 「사용」 단추를 고르고 「확인」을 누릅니다.'],
+        '「암호는 복잡성을 만족해야 함」은 Windows Server 기본값이 「사용」이지만 이 과제에서는 「사용 안 함」으로 바뀌어 있습니다. 「사용」 버튼을 고르고 「확인」을 누릅니다.'],
       checks: [sec('minLen', 8), sec('history', 5), sec('complexity', true)],
       solve: function (st) { M.secSet(st, 'minLen', 8); M.secSet(st, 'history', 5); return M.secSet(st, 'complexity', true); },
     },
@@ -492,9 +492,9 @@
           router: ['192.168.31.1'], dns: ['192.168.31.2'], domain: '', activate: false });
       },
       steps: ['바탕의 「DHCP」를 엽니다. 서버 > IPv4 아래 「범위 [192.168.31.1] ROOM-302」를 선택합니다.',
-        '범위를 마우스 오른쪽 단추로 누르고 「속성」을 고릅니다. 임대 기간을 일 0, 시간 6, 분 0으로 바꾸고 「확인」을 누릅니다.',
-        '범위 아래 「주소 풀」을 마우스 오른쪽 단추로 누르고 「새 제외 범위」를 고릅니다. 시작·끝 주소를 넣고 「추가」를 누릅니다.',
-        '범위를 마우스 오른쪽 단추로 누르고 「활성화」를 고릅니다.',
+        '범위를 마우스 오른쪽 버튼으로 누르고 「속성」을 고릅니다. 임대 기간을 일 0, 시간 6, 분 0으로 바꾸고 「확인」을 누릅니다.',
+        '범위 아래 「주소 풀」을 마우스 오른쪽 버튼으로 누르고 「새 제외 범위」를 고릅니다. 시작·끝 주소를 넣고 「추가」를 누릅니다.',
+        '범위를 마우스 오른쪽 버튼으로 누르고 「활성화」를 고릅니다.',
         '주소 풀에 제외 범위 두 줄(.1~.10, .240~.254)이 있는지 대조합니다.'],
       checks: [scopeLease('ROOM-302', 0, 6, 0), scopeExcl('ROOM-302', '192.168.31.1', '192.168.31.10'), scopeExcl('ROOM-302', '192.168.31.240', '192.168.31.254'),
         scopeActive('ROOM-302', true), scopeRange('ROOM-302', '192.168.31.1', '192.168.31.254')],
@@ -513,11 +513,11 @@
       q: 'DNS 서버에 정방향 조회 주 영역 campus.test를 만들고, 호스트 web의 IPv4 주소를 10.30.1.20으로 등록하십시오.',
       given: [['영역 형식', '주 영역'], ['영역 이름', 'campus.test'], ['영역 파일', 'campus.test.dns (새 파일)'], ['동적 업데이트', '동적 업데이트 허용 안 함'],
         ['호스트 이름', 'web'], ['IP 주소', '10.30.1.20']],
-      steps: [OPEN_DNS + ' 「정방향 조회 영역」을 선택한 뒤 마우스 오른쪽 단추로 누르고 「새 영역」을 고릅니다.',
+      steps: [OPEN_DNS + ' 「정방향 조회 영역」을 선택한 뒤 마우스 오른쪽 버튼으로 누르고 「새 영역」을 고릅니다.',
         '「영역 형식」은 「주 영역」입니다. 「영역 이름」에 campus.test를 입력합니다.',
         '「영역 파일」은 「다음 이름으로 새 파일 만들기」이고 이름이 campus.test.dns로 채워집니다.',
         '「동적 업데이트」는 「동적 업데이트 허용 안 함」을 고르고 「마침」을 누릅니다.',
-        '새 영역 campus.test를 선택하고 마우스 오른쪽 단추 > 「새 호스트(A 또는 AAAA)」를 고릅니다.',
+        '새 영역 campus.test를 선택하고 마우스 오른쪽 버튼 > 「새 호스트(A 또는 AAAA)」를 고릅니다.',
         '이름에 web, IP 주소에 10.30.1.20을 입력하고 「호스트 추가」를 누릅니다. 정규화된 도메인 이름이 web.campus.test.인지 봅니다.'],
       checks: [zoneExists('campus.test'), zoneType('campus.test'), zoneFile('campus.test', 'campus.test.dns'), zoneDyn('campus.test', 'none'), recA('campus.test', 'web', '10.30.1.20')],
       solve: function (st) {
@@ -531,8 +531,8 @@
       given: [['대상 영역', 'netlab.test (이미 있음)'], ['호스트(A)', 'srv01 → 192.168.60.31'], ['별칭(CNAME)', 'www → srv01.netlab.test'], ['별칭(CNAME)', 'ftp → srv01.netlab.test']],
       setup: function (st) { M.createZone(st, { type: 'primary', name: 'netlab.test', dyn: 'none' }); },
       steps: [OPEN_DNS + ' 영역 netlab.test를 선택합니다.',
-        '영역을 마우스 오른쪽 단추로 누르고 「새 호스트(A 또는 AAAA)」로 srv01을 만듭니다.',
-        '영역을 마우스 오른쪽 단추로 누르고 「새 별칭(CNAME)」을 고릅니다. 별칭 이름에 www를 넣습니다.',
+        '영역을 마우스 오른쪽 버튼으로 누르고 「새 호스트(A 또는 AAAA)」로 srv01을 만듭니다.',
+        '영역을 마우스 오른쪽 버튼으로 누르고 「새 별칭(CNAME)」을 고릅니다. 별칭 이름에 www를 넣습니다.',
         '「대상 호스트의 정규화된 도메인 이름(FQDN)」에는 IP 주소가 아니라 srv01.netlab.test를 입력합니다.',
         '같은 방법으로 ftp 별칭을 만들고 레코드 목록에서 종류와 데이터를 대조합니다.'],
       checks: [recA('netlab.test', 'srv01', '192.168.60.31'), recCname('netlab.test', 'www', 'srv01.netlab.test'), recCname('netlab.test', 'ftp', 'srv01.netlab.test')],
@@ -549,7 +549,7 @@
       given: [['대상 영역', 'office.test (이미 있음)'], ['일련 번호', '2026111501'], ['주 서버', 'ns1.office.test'], ['책임자', 'admin.office.test'],
         ['새로 고침 간격', '7200초'], ['다시 시도 간격', '1200초'], ['다음 날짜 이후에 만료', '604800초'], ['최소(기본값) TTL', '1800초'], ['이 레코드의 TTL', '7200초']],
       setup: function (st) { M.createZone(st, { type: 'primary', name: 'office.test', dyn: 'none' }); },
-      steps: [OPEN_DNS + ' 영역 office.test를 마우스 오른쪽 단추로 누르고 「속성」을 고릅니다.',
+      steps: [OPEN_DNS + ' 영역 office.test를 마우스 오른쪽 버튼으로 누르고 「속성」을 고릅니다.',
         '「SOA(권한 시작)」 탭을 엽니다. 일련 번호, 주 서버, 책임자를 입력합니다.',
         '7200초 = 120분 = 2시간, 1200초 = 20분, 604800초 = 7일, 1800초 = 30분입니다. 단위 목록에서 단위를 바꾼 뒤 수를 입력합니다.',
         '「이 레코드의 TTL」은 일:시:분:초 네 칸입니다. 7200초는 0:2:0:0입니다.',
@@ -565,8 +565,8 @@
       id: 'dns-4', type: 'dns', title: '영역 만들기부터 SOA까지',
       q: '주 영역 branch.test를 만들고 이름 서버 호스트를 등록한 뒤 SOA를 고치십시오. 동적 업데이트는 보안 및 비보안 업데이트를 모두 허용합니다.',
       given: [['영역 이름', 'branch.test (주 영역, 새 파일)'], ['동적 업데이트', '보안 및 비보안 동적 업데이트 허용'], ['호스트(A)', 'ns1 → 172.31.0.2'],
-        ['SOA 주 서버', 'ns1.branch.test'], ['SOA 일련 번호', '「증가」 단추로 1 올림'], ['다시 시도 간격', '5분']],
-      steps: [OPEN_DNS + ' 「정방향 조회 영역」을 선택한 뒤 마우스 오른쪽 단추로 누르고 「새 영역」을 고릅니다.',
+        ['SOA 주 서버', 'ns1.branch.test'], ['SOA 일련 번호', '「증가」 버튼으로 1 올림'], ['다시 시도 간격', '5분']],
+      steps: [OPEN_DNS + ' 「정방향 조회 영역」을 선택한 뒤 마우스 오른쪽 버튼으로 누르고 「새 영역」을 고릅니다.',
         '주 영역 branch.test를 만듭니다. 동적 업데이트는 「보안 및 비보안 동적 업데이트 허용」입니다.',
         '새 영역에 호스트 ns1(172.31.0.2)을 추가합니다.',
         '영역 속성 > 「SOA(권한 시작)」 탭에서 「증가」를 한 번 누르면 일련 번호가 1 올라갑니다.',
@@ -586,7 +586,7 @@
       q: 'Create a primary forward lookup zone named corp.test with a new zone file and no dynamic updates. Add a host (A) record named mail with the IPv4 address 10.40.0.25. Then set the SOA refresh interval to 1800 and the retry interval to 300 (unit: seconds).',
       given: [['Zone type / name', 'Primary zone · corp.test'], ['Dynamic update', 'Do not allow dynamic updates'], ['Host (A)', 'mail → 10.40.0.25'], ['Refresh interval', '1800 (unit: seconds)'], ['Retry interval', '300 (unit: seconds)']],
       steps: ['영어형 문제도 화면은 한국어입니다. primary zone = 주 영역, forward lookup zone = 정방향 조회 영역, dynamic update = 동적 업데이트입니다.',
-        OPEN_DNS + ' 「정방향 조회 영역」을 선택한 뒤 마우스 오른쪽 단추 > 「새 영역」으로 corp.test를 만듭니다.',
+        OPEN_DNS + ' 「정방향 조회 영역」을 선택한 뒤 마우스 오른쪽 버튼 > 「새 영역」으로 corp.test를 만듭니다.',
         'host (A) record는 「새 호스트(A 또는 AAAA)」입니다. 이름 mail, IP 주소 10.40.0.25를 넣고 「호스트 추가」를 누릅니다.',
         '영역 속성 > 「SOA(권한 시작)」에서 refresh interval = 새로 고침 간격, retry interval = 다시 시도 간격입니다. 단위 상자를 「초」로 바꾸고 1800, 300을 넣습니다.'],
       checks: [zoneExists('corp.test'), zoneType('corp.test'), zoneDyn('corp.test', 'none'), recA('corp.test', 'mail', '10.40.0.25'), soaTime('corp.test', 'refresh', 1800), soaTime('corp.test', 'retry', 300)],
@@ -613,7 +613,7 @@
       id: 'web-1', type: 'web', title: '웹 사이트 추가와 바인딩',
       q: 'IIS 관리자에서 다음 웹 사이트를 추가하십시오. 사이트는 바로 시작합니다.',
       given: [['사이트 이름', 'CAMPUS-WEB'], ['실제 경로', 'C:\\inetpub\\campus'], ['IP 주소', '172.16.10.10'], ['포트', '8080'], ['호스트 이름', 'www.campus.test']],
-      steps: [OPEN_IIS, '「사이트」를 마우스 오른쪽 단추로 누르고 「웹 사이트 추가」를 고릅니다.',
+      steps: [OPEN_IIS, '「사이트」를 마우스 오른쪽 버튼으로 누르고 「웹 사이트 추가」를 고릅니다.',
         '사이트 이름과 실제 경로는 대소문자와 \\까지 그대로 입력합니다. \\는 Enter 위의 ₩ 키입니다.',
         'IP 주소 칸은 목록에서 고르거나 직접 입력합니다. 포트와 호스트 이름을 넣고 「웹 사이트 즉시 시작」을 확인한 뒤 「확인」을 누릅니다.'],
       checks: [siteExists('CAMPUS-WEB', 'web'), sitePath('CAMPUS-WEB', 'C:\\inetpub\\campus'), siteIp('CAMPUS-WEB', '172.16.10.10'), sitePort('CAMPUS-WEB', 8080), siteHost('CAMPUS-WEB', 'www.campus.test'), siteStarted('CAMPUS-WEB')],
@@ -624,7 +624,7 @@
       q: '웹 사이트 LIB-WEB을 추가하고 고급 설정의 연결 제한과 기본 문서를 다음과 같이 설정하십시오.',
       given: [['사이트 이름', 'LIB-WEB'], ['실제 경로', 'C:\\web\\library'], ['IP 주소', '지정하지 않은 모든 IP'], ['포트', '8088'], ['연결 시간 제한(초)', '240'], ['최대 동시 연결', '100'], ['기본 문서', 'index.html만 남김']],
       steps: [OPEN_IIS, '사이트를 추가합니다. 호스트 이름은 비워 둡니다.',
-        '만든 사이트를 마우스 오른쪽 단추로 누르고 「웹 사이트 관리」 ▶ 「고급 설정」을 엽니다. 「연결 제한」 묶음의 두 값을 고칩니다.',
+        '만든 사이트를 마우스 오른쪽 버튼으로 누르고 「웹 사이트 관리」 ▶ 「고급 설정」을 엽니다. 「연결 제한」 묶음의 두 값을 고칩니다.',
         '사이트를 선택한 뒤 가운데의 「기본 문서」를 두 번 누릅니다. index.html을 뺀 나머지를 하나씩 선택해 「제거」합니다.'],
       checks: [siteExists('LIB-WEB', 'web'), sitePath('LIB-WEB', 'C:\\web\\library'), sitePort('LIB-WEB', 8088), siteAdv('LIB-WEB', 'connTimeout', 240), siteAdv('LIB-WEB', 'maxConn', 100), siteDocs('LIB-WEB', ['index.html'])],
       solve: function (st) {
@@ -671,7 +671,7 @@
       id: 'ftp-1', type: 'ftp', title: 'FTP 사이트 추가(SSL 없음)',
       q: '다음 FTP 사이트를 추가하십시오. 인증서가 없으므로 SSL은 사용하지 않습니다. 모든 사용자에게 읽기 권한만 줍니다.',
       given: [['FTP 사이트 이름', 'CAMPUS-FTP'], ['실제 경로', 'C:\\inetpub\\ftproot\\campus'], ['IP 주소 / 포트', '172.16.10.10 / 21'], ['SSL', '없음'], ['인증', '익명, 기본'], ['액세스 허용 대상', '모든 사용자'], ['사용 권한', '읽기']],
-      steps: [OPEN_IIS, '「사이트」를 마우스 오른쪽 단추로 누르고 「FTP 사이트 추가」를 고릅니다.',
+      steps: [OPEN_IIS, '「사이트」를 마우스 오른쪽 버튼으로 누르고 「FTP 사이트 추가」를 고릅니다.',
         '「바인딩 및 SSL 설정」의 SSL 기본값은 「필요」입니다. 반드시 「없음」으로 바꿉니다.',
         '「인증 및 권한 부여 정보」에서 익명·기본을 고르고, 액세스 허용 대상과 읽기 권한을 지정한 뒤 「마침」을 누릅니다.'],
       checks: [siteExists('CAMPUS-FTP', 'ftp'), sitePath('CAMPUS-FTP', 'C:\\inetpub\\ftproot\\campus'), siteIp('CAMPUS-FTP', '172.16.10.10'), sitePort('CAMPUS-FTP', 21), ftpSsl('CAMPUS-FTP', 'none'),
@@ -684,7 +684,7 @@
       given: [['FTP 사이트 이름', 'DATA-FTP'], ['실제 경로', 'C:\\ftp\\data'], ['IP 주소 / 포트', '지정하지 않은 모든 IP / 2100'], ['SSL', '없음'], ['인증', '기본'],
         ['권한 부여', '지정한 역할 또는 사용자 그룹: Users, 읽기·쓰기'], ['최대 연결 수', '20'], ['이름을 바꿀 때 덮어쓰기 허용', 'True']],
       steps: [OPEN_IIS, 'FTP 사이트를 추가합니다. 액세스 허용 대상은 「지정한 역할 또는 사용자 그룹」을 고르고 아래 칸에 Users를 입력합니다.',
-        '만든 사이트를 마우스 오른쪽 단추로 누르고 「FTP 사이트 관리」 ▶ 「고급 설정」을 엽니다.',
+        '만든 사이트를 마우스 오른쪽 버튼으로 누르고 「FTP 사이트 관리」 ▶ 「고급 설정」을 엽니다.',
         '「연결」의 최대 연결 수를 20으로, 「파일 처리」의 이름을 바꿀 때 덮어쓰기 허용을 True로 바꿉니다(값을 두 번 누르면 바뀝니다).'],
       checks: [siteExists('DATA-FTP', 'ftp'), sitePath('DATA-FTP', 'C:\\ftp\\data'), siteIp('DATA-FTP', '*'), sitePort('DATA-FTP', 2100), ftpSsl('DATA-FTP', 'none'), ftpAuth('DATA-FTP', 'basic', true),
         ftpRule('DATA-FTP', 'roles', 'Users', true, true), siteAdv('DATA-FTP', 'maxConn', 20, 'ftp'), siteAdv('DATA-FTP', 'allowReplace', 'True', 'ftp')],
@@ -710,7 +710,7 @@
       given: [['대상 사이트', 'ARCHIVE-FTP (이미 있음)'], ['배너', 'ARCHIVE FTP 서버'], ['최대 연결 수 메시지', '최대 연결 수에 도달했습니다.'], ['컨트롤 채널 시간 제한', '300'], ['업로드하는 동안 파일 읽기 허용', 'True']],
       setup: function (st) { M.addFtpSite(st, { name: 'ARCHIVE-FTP', path: 'C:\\ftp\\archive', ip: '*', port: 2200, ssl: 'none', basic: true, who: 'all', read: true }); },
       steps: [OPEN_IIS + ' ARCHIVE-FTP를 선택하고 「FTP 메시지」를 엽니다.', '배너와 최대 연결 수 칸에 메시지를 입력하고 오른쪽 「적용」을 누르거나, 트리의 사이트를 눌러 「예」로 저장합니다.',
-        '사이트를 마우스 오른쪽 단추로 누르고 「FTP 사이트 관리」 ▶ 「고급 설정」에서 두 값을 바꿉니다.'],
+        '사이트를 마우스 오른쪽 버튼으로 누르고 「FTP 사이트 관리」 ▶ 「고급 설정」에서 두 값을 바꿉니다.'],
       checks: [ftpMsg('ARCHIVE-FTP', 'banner', 'ARCHIVE FTP 서버'), ftpMsg('ARCHIVE-FTP', 'maxConn', '최대 연결 수에 도달했습니다.'), siteAdv('ARCHIVE-FTP', 'ctrlTimeout', 300, 'ftp'), siteAdv('ARCHIVE-FTP', 'allowRead', 'True', 'ftp')],
       solve: function (st) {
         var id = M.findSite(st, 'ARCHIVE-FTP').id, m = M.clone(M.siteById(st, id).msg);
@@ -724,7 +724,7 @@
       id: 'user-1', type: 'user', title: '새 사용자와 암호 옵션',
       q: '다음 로컬 사용자를 만드십시오. 사용자가 암호를 바꿀 수 없고 암호가 만료되지 않게 합니다.',
       given: [['사용자 이름', 'student01'], ['전체 이름', '김하늘'], ['설명', '실습 계정'], ['암호', 'Lab#2026a'], ['다음 로그온할 때 암호 변경', '해제'], ['사용자가 암호를 변경할 수 없음', '선택'], ['암호 사용 기간 제한 없음', '선택']],
-      steps: [OPEN_USERS, '「사용자」를 마우스 오른쪽 단추로 누르고 「새 사용자」를 고릅니다. 이름·암호는 대소문자를 구분합니다.',
+      steps: [OPEN_USERS, '「사용자」를 마우스 오른쪽 버튼으로 누르고 「새 사용자」를 고릅니다. 이름·암호는 대소문자를 구분합니다.',
         '「다음 로그온할 때 사용자가 반드시 암호를 변경해야 함」이 선택되어 있으면 아래 두 항목을 고를 수 없습니다. 먼저 해제합니다.',
         '「만들기」를 누르면 창이 비워진 채 열려 있습니다. 「닫기」로 닫고 목록에서 확인합니다.'],
       checks: [userExists('student01'), userField('student01', 'full', '김하늘'), userField('student01', 'desc', '실습 계정'), userField('student01', 'pw', 'Lab#2026a'),
@@ -766,7 +766,7 @@
       q: '로컬 그룹 LabStaff를 만들고 설명을 「실습실 관리 담당」으로 하십시오. 구성원은 student01, student02입니다.',
       given: [['그룹 이름', 'LabStaff'], ['설명', '실습실 관리 담당'], ['구성원', 'student01, student02 (사용자는 이미 있음)']],
       setup: function (st) { M.createUser(st, { name: 'student01', pw: 'Lab#2026a', mustChange: false }); M.createUser(st, { name: 'student02', pw: 'Lab#2026e', mustChange: false }); },
-      steps: [OPEN_USERS + ' 「그룹」을 마우스 오른쪽 단추로 누르고 「새 그룹」을 고릅니다.', '그룹 이름과 설명을 넣고 「추가」로 사용자 두 명을 고릅니다. 이름을 세미콜론(;)으로 이어 입력하고 「이름 확인」을 눌러도 됩니다.',
+      steps: [OPEN_USERS + ' 「그룹」을 마우스 오른쪽 버튼으로 누르고 「새 그룹」을 고릅니다.', '그룹 이름과 설명을 넣고 「추가」로 사용자 두 명을 고릅니다. 이름을 세미콜론(;)으로 이어 입력하고 「이름 확인」을 눌러도 됩니다.',
         '「만들기」를 누른 뒤 「닫기」로 닫습니다.'],
       checks: [groupExists('LabStaff'), groupDesc('LabStaff', '실습실 관리 담당'), groupMember('LabStaff', 'student01'), groupMember('LabStaff', 'student02')],
       solve: function (st) { return M.createGroup(st, { name: 'LabStaff', desc: '실습실 관리 담당', members: ['student01', 'student02'] }); },
@@ -826,7 +826,7 @@
       id: 'svc-5', type: 'svc', title: '사용 안 함 서비스를 자동으로 시작',
       q: '근거리 및 광역 네트워크 환경의 기업에 라우팅 서비스를 제공하는 서비스를 재부팅 후에도 계속 실행되도록 설정하십시오. 이 서비스는 현재 사용 안 함 상태입니다.',
       given: [['서비스 설명', '근거리 및 광역 네트워크 환경의 기업에 라우팅 서비스 제공'], ['시작 유형', '자동'], ['서비스 상태', '시작']],
-      steps: [OPEN_SVC, '이 서비스는 Routing and Remote Access입니다. 시작 유형이 「사용 안 함」이면 「시작」 단추를 눌러도 시작되지 않습니다.',
+      steps: [OPEN_SVC, '이 서비스는 Routing and Remote Access입니다. 시작 유형이 「사용 안 함」이면 「시작」 버튼을 눌러도 시작되지 않습니다.',
         '시작 유형을 「자동」으로 바꾸고 「적용」을 누른 뒤 「시작」을 누르고 「확인」을 누릅니다.'],
       checks: [svcStart('RemoteAccess', '자동'), svcStatus('RemoteAccess', '시작됨')],
       solve: function (st) { M.svcSetStart(st, 'RemoteAccess', '자동'); return M.svcStart(st, 'RemoteAccess'); },

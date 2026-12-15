@@ -1,13 +1,13 @@
 /* DNS 관리자: 서버 > 정방향 조회 영역 > 영역
  * 새 영역 마법사: 시작 → 영역 형식 → 영역 이름 → 영역 파일(주 영역) 또는 마스터 DNS 서버(보조·스텁) → 동적 업데이트(주 영역) → 완료
- * 영역의 오른쪽 단추 메뉴: 새 호스트(A 또는 AAAA) · 새 별칭(CNAME) · 속성(SOA 탭)
+ * 영역의 오른쪽 버튼 메뉴: 새 호스트(A 또는 AAAA) · 새 별칭(CNAME) · 속성(SOA 탭)
  */
 (function (G) {
   'use strict';
   const WS = G.WS, M = G.WSModel;
   const { h, icon, menu, dialog, msg, textIn, radio, check, group, tabs, tree, listView, field, select } = WS.ui;
   const TK = WS.toolkit;
-  const NEED_SEL = '트리에서 「정방향 조회 영역」을 먼저 왼쪽 단추로 선택한 뒤 다시 엽니다.';
+  const NEED_SEL = '트리에서 「정방향 조회 영역」을 먼저 왼쪽 버튼으로 선택한 뒤 다시 엽니다.';
   const ZTYPE = { primary: '표준 주 영역', secondary: '표준 보조 영역', stub: '스텁 영역' };
   const DYN_SEL = { none: '없음', both: '보안 및 비보안' };
 
@@ -48,7 +48,7 @@
       if (id === 'root') right = listView([{ label: '이름' }], [{ key: 's', cells: [h('span', { class: 'cellic' }, icon('server'), st.server)] }], null, {});
       else if (id === 'srv') right = listView([{ label: '이름' }], ['정방향 조회 영역', '역방향 조회 영역', '신뢰 지점', '조건부 전달자'].map(n => ({ key: n, cells: [h('span', { class: 'cellic' }, icon('folder'), n)] })), null, {});
       else if (id === 'fwd') {
-        if (!st.dns.zones.length) right = TK.info('정방향 조회 영역 추가', '정방향 조회 영역은 이름을 IP 주소로 바꾸는 정보를 담습니다.', '새 영역을 만들려면 「정방향 조회 영역」을 선택한 상태에서 「동작」 메뉴나 오른쪽 단추 메뉴의 「새 영역」을 고릅니다.');
+        if (!st.dns.zones.length) right = TK.info('정방향 조회 영역 추가', '정방향 조회 영역은 이름을 IP 주소로 바꾸는 정보를 담습니다.', '새 영역을 만들려면 「정방향 조회 영역」을 선택한 상태에서 「동작」 메뉴나 오른쪽 버튼 메뉴의 「새 영역」을 고릅니다.');
         else right = listView([{ label: '이름', w: '40%' }, { label: '형식', w: '32%' }, { label: '상태' }],
           st.dns.zones.map((z, i) => ({ key: i, cells: [h('span', { class: 'cellic' }, icon('doc'), z.name), ZTYPE[z.type], '실행 중'] })), null,
           { dbl: i => { ui.sel = 'z:' + i; render(); }, context: (i, at) => menu(at, zoneMenu(i)) });

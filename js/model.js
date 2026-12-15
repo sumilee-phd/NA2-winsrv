@@ -102,7 +102,7 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
   /* ------------------------------------------------------------ 네트워크 속성 */
-  /* 확인 단추를 누를 때 검사. errors가 있으면 저장하지 않는다. warns는 예/아니요로 묻는다. */
+  /* 확인 버튼을 누를 때 검사. errors가 있으면 저장하지 않는다. warns는 예/아니요로 묻는다. */
   function checkIpv4(v) {
     var errors = [], warns = [];
     if (!v.auto) {
