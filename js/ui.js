@@ -475,5 +475,15 @@
     return h('div', { class: 'lvwrap' }, table);
   }
 
+  /* 원화 기호 정규화: 한글 입력 상태의 Mac·일부 입력기는 ₩ 키에서 \(U+005C) 대신 ₩(U+20A9)·￦(U+FFE6)를 넣는다.
+     경로 판정이 \ 기준이므로 글자 칸에 들어오는 즉시 \로 바꾼다. 다른 input 처리기보다 먼저 돌도록 window 캡처 단계에 건다. */
+  if (typeof addEventListener === 'function') addEventListener('input', e => {
+    const el = e.target;
+    if (!el || !(el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && el.type === 'text')) || !/[\u20A9\uFFE6]/.test(el.value)) return;
+    const a = el.selectionStart, b = el.selectionEnd;
+    el.value = el.value.replace(/[\u20A9\uFFE6]/g, '\\');
+    try { el.setSelectionRange(a, b); } catch (x) { /* 선택 범위를 못 쓰는 칸 */ }
+  }, true);
+
   WS.ui = { h, icon, menu, closeMenu, dialog, anyDialog, msg, toast, ipBox, spin, textIn, select, field, radio, check, group, tabs, tree, listView, OUT_TIP };
 })(typeof window !== 'undefined' ? window : globalThis);
